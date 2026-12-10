@@ -1,0 +1,12 @@
+{
+  "name": "eventsphere-mern",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EventSphere MERN Stack Application with Midnight Luxe and Noir Modern UI themes",
+  "scripts": {
+    "dev": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "server": "npm --prefix server run dev",
+    "install:all": "npm --prefix client install && npm --prefix server install"
+  }
+}
