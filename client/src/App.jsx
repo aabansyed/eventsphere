@@ -1,5 +1,7 @@
-import { useEffect } from 'react';
+import { MotionConfig } from 'framer-motion';
+import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import IntroSplash from './components/IntroSplash';
 import { AppStateProvider } from './context/AppStateContext';
 import { ThemeProvider } from './context/ThemeContext';
 import GetStartedPage from './pages/auth/GetStartedPage';
@@ -13,6 +15,7 @@ import EventsPage from './pages/public/EventsPage';
 import ExhibitorsPage from './pages/public/ExhibitorsPage';
 import FeaturesPage from './pages/public/FeaturesPage';
 import HomePage from './pages/public/HomePage';
+import TourPage from './pages/public/TourPage';
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -25,7 +28,15 @@ function ScrollToTop() {
 }
 
 export default function App() {
+  // Intro video sirf home page (/) par dikhao
+  const [introDone, setIntroDone] = useState(() => window.location.pathname !== '/');
+
+  if (!introDone) {
+    return <IntroSplash onFinish={() => setIntroDone(true)} />;
+  }
+
   return (
+    <MotionConfig reducedMotion="user">
     <ThemeProvider>
       <AppStateProvider>
         <BrowserRouter>
@@ -39,6 +50,7 @@ export default function App() {
             <Route path="/about" element={<AboutPage />} />
             <Route path="/features" element={<FeaturesPage />} />
             <Route path="/contact" element={<ContactPage />} />
+            <Route path="/tour" element={<TourPage />} />
 
             {/* Dedicated Authentication & Onboarding Pages */}
             <Route path="/signin" element={<SignInPage />} />
@@ -53,5 +65,6 @@ export default function App() {
         </BrowserRouter>
       </AppStateProvider>
     </ThemeProvider>
+          </MotionConfig>
   );
 }

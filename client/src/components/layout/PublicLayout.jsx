@@ -1,3 +1,4 @@
+import { motion, useMotionValueEvent, useScroll } from 'framer-motion';
 import { Bell, LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -5,7 +6,8 @@ import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import EventSphereLogo from '../common/EventSphereLogo';
 import { ThemeIconButton, ThemeSwitcherBar } from '../common/ThemeToggle';
-
+import ScrollProgress from '../motion/ScrollProgress';
+import SmoothScroll from '../motion/SmoothScroll';
 const NAV_ITEMS = [
   { label: 'Home', to: '/' },
   { label: 'Events', to: '/events' },
@@ -20,6 +22,14 @@ export default function PublicLayout({ children, overlayHeader = false }) {
   const { user, signOut, notifications, markAllNotificationsRead } = useAppState();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+    const [hidden, setHidden] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const { scrollY } = useScroll();
+  useMotionValueEvent(scrollY, 'change', (y) => {
+    const prev = scrollY.getPrevious() ?? 0;
+    setHidden(y > prev && y > 180);
+    setScrolled(y > 24);
+  });
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -37,11 +47,21 @@ export default function PublicLayout({ children, overlayHeader = false }) {
     <div
       className={`min-h-screen flex flex-col transition-colors duration-300 ${theme.bgClass} ${theme.textMainClass}`}
     >
+            <ScrollProgress />
+                  <SmoothScroll />
       {/* Top Navbar */}
-      <header
+          <motion.header
+        animate={{ y: hidden ? '-100%' : '0%' }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
         className={`${
           overlayHeader
-            ? 'absolute top-0 inset-x-0 z-30 bg-transparent'
+            ? `fixed top-0 inset-x-0 z-30 transition-colors duration-300 ${
+                scrolled
+                  ? `border-b backdrop-blur-xl ${
+                      isLuxe ? 'bg-[#0d0d0d]/85 border-white/10' : 'bg-[#0B1220]/85 border-[#477BFF]/20'
+                    }`
+                  : 'bg-transparent border-b border-transparent'
+              }`
             : `sticky top-0 z-30 border-b backdrop-blur-xl ${
                 isLuxe
                   ? 'bg-[#171717]/90 border-white/10'
@@ -50,32 +70,36 @@ export default function PublicLayout({ children, overlayHeader = false }) {
         }`}
       >
         <div className="max-w-[1380px] mx-auto px-6 lg:px-12 h-[82px] flex items-center justify-between gap-4">
-          <EventSphereLogo />
 
+          <EventSphereLogo />
           {/* Center Nav Links */}
           <nav className="hidden lg:flex items-center gap-8" aria-label="Primary Navigation">
             {NAV_ITEMS.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === '/'}
-                className={({ isActive }) =>
-                  `relative py-1.5 text-[14.5px] font-medium transition-colors ${
-                    isActive ? 'text-white' : 'text-[#B8BCC6] hover:text-white'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <span>{item.label}</span>
-                    {isActive && (
-                      <span
-                        className={`absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full ${theme.navUnderlineClass}`}
-                      />
-                    )}
-                  </>
-                )}
-              </NavLink>
+             
+<NavLink
+  key={item.to}
+  to={item.to}
+  end={item.to === '/'}
+  className={({ isActive }) =>
+    `relative py-1.5 text-[14.5px] font-medium transition-colors ${
+      isActive ? 'text-white' : 'text-[#B8BCC6] hover:text-white'
+    }`
+  }
+>
+  {({ isActive }) => (
+    <>
+      <span>{item.label}</span>
+      {isActive && (
+        <motion.span
+          layoutId="nav-underline"
+          transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+          className={`absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full ${theme.navUnderlineClass}`}
+        />
+      )}
+    </>
+  )}
+</NavLink>
+
             ))}
           </nav>
 
@@ -122,7 +146,7 @@ export default function PublicLayout({ children, overlayHeader = false }) {
                       Close
                     </button>
                   </div>
-                  <div className="space-y-2.5 max-h-64 overflow-y-auto">
+<div data-lenis-prevent className="space-y-2.5 max-h-64 overflow-y-auto">
                     {notifications.slice(0, 4).map((n) => (
                       <div
                         key={n.id}
@@ -235,11 +259,17 @@ export default function PublicLayout({ children, overlayHeader = false }) {
             </div>
           </div>
         )}
-      </header>
-
+</motion.header>
       {/* Page Body */}
-      <main className="flex-1">{children}</main>
-
+      <motion.main
+        key={location.pathname}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
+        className="flex-1"
+      >
+        {children}
+      </motion.main>
       {/* Persistent Bottom-Right Theme Switcher Pill */}
       <div className="fixed bottom-5 right-5 z-40">
         <ThemeSwitcherBar />
