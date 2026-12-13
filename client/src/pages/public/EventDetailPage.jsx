@@ -4,6 +4,8 @@ import { ExpoHallIllustration } from '../../components/common/ExhibitionVisuals'
 import StatusBadge from '../../components/common/StatusBadge';
 import InteractiveFloorPlan from '../../components/floorplan/InteractiveFloorPlan';
 import PublicLayout from '../../components/layout/PublicLayout';
+import Reveal from '../../components/motion/Reveal';
+import TiltCard from '../../components/motion/TiltCard';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -39,6 +41,7 @@ export default function EventDetailPage() {
         </Link>
 
         {/* Expo Overview Hero */}
+        <Reveal y={36} scale={0.98} duration={0.9}>
         <div className={`rounded-3xl border overflow-hidden grid grid-cols-1 lg:grid-cols-12 ${theme.cardClass}`}>
           <div className="lg:col-span-5 p-5">
             <ExpoHallIllustration src={expo.image} alt={expo.title} variant={1} className="w-full h-full min-h-[240px]" />
@@ -94,6 +97,8 @@ export default function EventDetailPage() {
           </div>
         </div>
 
+        </Reveal>
+
         {/* Expo Sessions */}
         <section className="space-y-5">
           <h2 className="text-2xl font-bold text-white">Sessions & Workshops</h2>
@@ -101,11 +106,12 @@ export default function EventDetailPage() {
             <p className={`text-sm ${theme.textMutedClass}`}>Schedule announcements coming soon.</p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {expoSessions.map((ses) => {
+              {expoSessions.map((ses, sIdx) => {
                 const isBookmarked = bookmarkedSessionIds.includes(ses.id);
                 const isSesReg = registeredSessionIds.includes(ses.id);
                 return (
-                  <div key={ses.id} className={`rounded-2xl border p-5 space-y-3 ${theme.cardClass}`}>
+                  <Reveal key={ses.id} delay={(sIdx % 2) * 0.1} className="h-full">
+                  <div className={`h-full rounded-2xl border p-5 space-y-3 ${theme.cardClass}`}>
                     <div className="flex items-center justify-between text-xs">
                       <span className={theme.accentTextClass}>{ses.type} • {ses.topic}</span>
                       <button
@@ -136,6 +142,7 @@ export default function EventDetailPage() {
                       </button>
                     </div>
                   </div>
+                  </Reveal>
                 );
               })}
             </div>
@@ -147,8 +154,10 @@ export default function EventDetailPage() {
           <section className="space-y-5">
             <h2 className="text-2xl font-bold text-white">Participating Exhibitors</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {expoExhibitors.map((exh) => (
-                <div key={exh.id} className={`rounded-2xl border p-5 ${theme.cardClass}`}>
+              {expoExhibitors.map((exh, eIdx) => (
+                <Reveal key={exh.id} delay={eIdx * 0.1} className="h-full">
+                <TiltCard className="h-full" max={5}>
+                <div className={`h-full rounded-2xl border p-5 ${theme.cardClass}`}>
                   <div className="flex items-center justify-between mb-2">
                     <span className="font-bold text-white">{exh.name}</span>
                     <span className={`text-xs font-semibold ${theme.accentTextClass}`}>
@@ -163,16 +172,20 @@ export default function EventDetailPage() {
                     Open Exhibitor Profile →
                   </Link>
                 </div>
+                </TiltCard>
+                </Reveal>
               ))}
             </div>
           </section>
         )}
 
         {/* Interactive Floor Plan */}
-        <InteractiveFloorPlan
-          mode="public"
-          onSelectExhibitor={(exh) => navigate(`/exhibitors?highlight=${exh.id}`)}
-        />
+        <Reveal y={40}>
+          <InteractiveFloorPlan
+            mode="public"
+            onSelectExhibitor={(exh) => navigate(`/exhibitors?highlight=${exh.id}`)}
+          />
+        </Reveal>
       </div>
     </PublicLayout>
   );

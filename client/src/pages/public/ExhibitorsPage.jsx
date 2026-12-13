@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Building2,
   CheckCircle2,
@@ -14,6 +15,9 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import PublicLayout from '../../components/layout/PublicLayout';
+import Reveal from '../../components/motion/Reveal';
+import TiltCard from '../../components/motion/TiltCard';
+import PageHero from '../../components/page/PageHero';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import { EXHIBITION_CATEGORIES } from '../../data/mockData';
@@ -69,34 +73,24 @@ export default function ExhibitorsPage() {
 
   return (
     <PublicLayout>
-      <div className="max-w-[1380px] mx-auto px-6 lg:px-12 py-12 space-y-10">
-        {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div>
-            <span className={`text-xs font-semibold uppercase tracking-[0.16em] ${theme.accentTextClass}`}>
-              Exhibitor Directory & Profiles
-            </span>
-            <h1 className="text-3xl sm:text-4xl font-bold text-white mt-2">
-              Verified Global Exhibitors
-            </h1>
-            <p className={`text-sm mt-2 max-w-2xl ${theme.textMutedClass}`}>
-              Search pavilion partners by industry, product catalog, or booth identifier and send
-              direct meeting inquiries.
-            </p>
-          </div>
-
-          <div className="relative w-full lg:w-80">
-            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search company, booth (A-101), product..."
-              className={`w-full pl-10 pr-4 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}
-            />
-          </div>
+      <PageHero
+        eyebrow="Exhibitor Directory & Profiles"
+        title="Verified Global Exhibitors"
+        description="Search pavilion partners by industry, product catalog, or booth identifier and send direct meeting inquiries."
+      >
+        <div className="relative w-full max-w-md">
+          <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search company, booth (A-101), product..."
+            className={`w-full pl-10 pr-4 py-3 rounded-xl text-sm border ${theme.inputClass}`}
+          />
         </div>
+      </PageHero>
 
+      <div className="max-w-[1380px] mx-auto px-6 lg:px-12 py-12 space-y-10">
         {/* Category & Expo Filters */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-white/10">
           <div className="flex flex-wrap gap-2">
@@ -133,10 +127,12 @@ export default function ExhibitorsPage() {
 
         {/* Exhibitor Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredExhibitors.map((exh) => (
+          {filteredExhibitors.map((exh, idx) => (
+            <Reveal key={exh.id} delay={(idx % 3) * 0.1} className="h-full">
+            <TiltCard className="h-full" max={5}>
             <article
-              key={exh.id}
-              className={`rounded-2xl border overflow-hidden flex flex-col justify-between transition hover:-translate-y-1 group ${theme.cardClass}`}
+              data-cursor="view"
+              className={`h-full rounded-2xl border overflow-hidden flex flex-col justify-between transition group ${theme.cardClass}`}
             >
               <div>
                 <div className="relative h-40 overflow-hidden">
@@ -208,6 +204,8 @@ export default function ExhibitorsPage() {
                 </button>
               </div>
             </article>
+            </TiltCard>
+            </Reveal>
           ))}
         </div>
 
@@ -223,9 +221,20 @@ export default function ExhibitorsPage() {
       </div>
 
       {/* Exhibitor Profile & Direct Communication Modal */}
+      <AnimatePresence>
       {selectedExhibitor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.92, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+            data-lenis-prevent
             className={`relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border p-6 sm:p-8 shadow-2xl ${theme.cardClass}`}
           >
             <button
@@ -326,9 +335,10 @@ export default function ExhibitorsPage() {
                 </>
               )}
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </PublicLayout>
   );
 }

@@ -38,6 +38,7 @@ export default function HomeEvents() {
         <Link
           key={expo.id}
           to={`/events/${expo.id}`}
+          data-cursor="view"
           className="group relative h-[64vh] min-h-[440px] w-[min(82vw,400px)] shrink-0 overflow-hidden rounded-3xl border border-white/10"
         >
           <Img

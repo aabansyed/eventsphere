@@ -13,6 +13,9 @@ import { ExpoHallIllustration } from '../../components/common/ExhibitionVisuals'
 import StatusBadge from '../../components/common/StatusBadge';
 import InteractiveFloorPlan from '../../components/floorplan/InteractiveFloorPlan';
 import PublicLayout from '../../components/layout/PublicLayout';
+import Reveal from '../../components/motion/Reveal';
+import TiltCard from '../../components/motion/TiltCard';
+import PageHero from '../../components/page/PageHero';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -69,35 +72,24 @@ export default function EventsPage() {
 
   return (
     <PublicLayout>
-      <div className="max-w-[1380px] mx-auto px-6 lg:px-12 py-12 space-y-10">
-        {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div>
-            <span className={`text-xs font-semibold uppercase tracking-[0.16em] ${theme.accentTextClass}`}>
-              Attendee Portal • Expos & Schedules
-            </span>
-            <h1 className="text-3xl sm:text-4xl font-bold text-white mt-2">
-              Explore Global Expos, Sessions & Floor Plans
-            </h1>
-            <p className={`text-sm mt-2 max-w-2xl ${theme.textMutedClass}`}>
-              Register for international trade shows, reserve keynote & workshop seats, bookmark
-              sessions, and inspect live exhibition booth maps.
-            </p>
-          </div>
-
-          {/* Search Bar */}
-          <div className="relative w-full lg:w-80">
-            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search expos, cities, speakers..."
-              className={`w-full pl-10 pr-4 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}
-            />
-          </div>
+      <PageHero
+        eyebrow="Attendee Portal • Expos & Schedules"
+        title="Explore Global Expos, Sessions & Floor Plans"
+        description="Register for international trade shows, reserve keynote & workshop seats, bookmark sessions, and inspect live exhibition booth maps."
+      >
+        <div className="relative w-full max-w-md">
+          <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search expos, cities, speakers..."
+            className={`w-full pl-10 pr-4 py-3 rounded-xl text-sm border ${theme.inputClass}`}
+          />
         </div>
+      </PageHero>
 
+      <div className="max-w-[1380px] mx-auto px-6 lg:px-12 py-12 space-y-10">
         {/* Sub-Navigation Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
           <div className="flex flex-wrap gap-2">
@@ -160,9 +152,11 @@ export default function EventsPage() {
             {filteredExpos.map((expo, idx) => {
               const isRegistered = registeredExpoIds.includes(expo.id);
               return (
+                <Reveal key={expo.id} delay={(idx % 2) * 0.12} className="h-full">
+                <TiltCard className="h-full" max={4}>
                 <article
-                  key={expo.id}
-                  className={`rounded-2xl border overflow-hidden flex flex-col justify-between ${theme.cardClass}`}
+                  data-cursor="view"
+                  className={`h-full rounded-2xl border overflow-hidden flex flex-col justify-between ${theme.cardClass}`}
                 >
                   <div>
                     <div className="p-3 pb-0">
@@ -220,6 +214,8 @@ export default function EventsPage() {
                     </button>
                   </div>
                 </article>
+                </TiltCard>
+                </Reveal>
               );
             })}
           </div>
@@ -228,14 +224,14 @@ export default function EventsPage() {
         {/* TAB 2: SCHEDULE & WORKSHOPS */}
         {tab === 'schedule' && (
           <div className="space-y-4">
-            {filteredSessions.map((ses) => {
+            {filteredSessions.map((ses, sIdx) => {
               const isBookmarked = bookmarkedSessionIds.includes(ses.id);
               const isReg = registeredSessionIds.includes(ses.id);
               const expo = expos.find((e) => e.id === ses.expoId);
               return (
+                <Reveal key={ses.id} x={-40} y={0} delay={Math.min(sIdx, 4) * 0.06}>
                 <div
-                  key={ses.id}
-                  className={`rounded-2xl border p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 ${theme.cardClass}`}
+                  className={`rounded-2xl border p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 transition hover:translate-x-1 ${theme.cardClass}`}
                 >
                   <div className="space-y-2 max-w-3xl">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -286,6 +282,7 @@ export default function EventsPage() {
                     </button>
                   </div>
                 </div>
+                </Reveal>
               );
             })}
           </div>
@@ -293,10 +290,12 @@ export default function EventsPage() {
 
         {/* TAB 3: INTERACTIVE FLOOR PLAN */}
         {tab === 'floor-plan' && (
-          <InteractiveFloorPlan
-            mode="public"
-            onSelectExhibitor={(exh) => navigate(`/exhibitors?highlight=${exh.id}`)}
-          />
+          <Reveal y={40}>
+            <InteractiveFloorPlan
+              mode="public"
+              onSelectExhibitor={(exh) => navigate(`/exhibitors?highlight=${exh.id}`)}
+            />
+          </Reveal>
         )}
       </div>
     </PublicLayout>

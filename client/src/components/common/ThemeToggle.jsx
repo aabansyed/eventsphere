@@ -38,7 +38,7 @@ export function ThemeSwitcherBar() {
     >
       <button
         type="button"
-        onClick={() => setThemeId('midnightLuxe')}
+        onClick={(e) => setThemeId('midnightLuxe', e)}
         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${
           isLuxe
             ? 'bg-gradient-to-r from-[#E5C158] to-[#D4AF37] text-[#171717]'
@@ -50,7 +50,7 @@ export function ThemeSwitcherBar() {
       </button>
       <button
         type="button"
-        onClick={() => setThemeId('noirModern')}
+        onClick={(e) => setThemeId('noirModern', e)}
         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${
           !isLuxe
             ? 'bg-gradient-to-r from-[#477BFF] to-[#42D6C5] text-[#0B1220] font-semibold'

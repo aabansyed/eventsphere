@@ -37,7 +37,7 @@ export const THEME_CONFIGS = {
     growGradientClass:
       'bg-gradient-to-r from-[#F5E6C8] via-[#D4AF37] to-[#B89024] bg-clip-text text-transparent',
     cardClass:
-      'bg-[#1D1D1D]/90 border border-[#D4AF37]/20 hover:border-[#D4AF37]/45 shadow-[0_10px_30px_rgba(0,0,0,0.35)]',
+      'spot-card bg-[#1D1D1D]/90 border border-[#D4AF37]/20 hover:border-[#D4AF37]/45 shadow-[0_10px_30px_rgba(0,0,0,0.35)]',
     iconBoxClass:
       'bg-[#D4AF37]/12 border border-[#D4AF37]/30 text-[#D4AF37]',
     inputClass:
@@ -81,7 +81,7 @@ export const THEME_CONFIGS = {
     growGradientClass:
       'bg-gradient-to-r from-[#42D6C5] via-[#477BFF] to-[#7AA2FF] bg-clip-text text-transparent',
     cardClass:
-      'bg-[#18263B]/85 border border-[#477BFF]/20 hover:border-[#42D6C5]/45 shadow-[0_12px_32px_rgba(4,9,20,0.45)]',
+      'spot-card bg-[#18263B]/85 border border-[#477BFF]/20 hover:border-[#42D6C5]/45 shadow-[0_12px_32px_rgba(4,9,20,0.45)]',
     iconBoxClass:
       'bg-[#477BFF]/15 border border-[#42D6C5]/30 text-[#42D6C5]',
     inputClass:

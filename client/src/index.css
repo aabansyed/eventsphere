@@ -13,4 +13,179 @@
     overflow-x: hidden;
     transition: background-color 0.3s ease, color 0.3s ease;
   }
+
+  /* ---------- Typography: public site ke bade headings serif mein ---------- */
+  .public-site h1,
+  .public-site h2,
+  .font-display {
+    font-family: 'Instrument Serif', 'Playfair Display', Georgia, serif;
+    font-synthesis: none; /* serif ka sirf ek weight hai, nakli bold na banaye */
+    letter-spacing: -0.01em;
+  }
+}
+
+/* =====================================================================
+   Public site ke theme variables (gold = Midnight Luxe, teal = Noir Modern)
+   ===================================================================== */
+.public-site {
+  --spot: rgba(240, 200, 110, 0.95);
+  --spot-soft: rgba(240, 200, 110, 0.07);
+  --depth-top: rgba(212, 175, 55, 0.07);
+  --focus-ring: rgba(212, 175, 55, 0.22);
+  --img-grade: saturate(0.92) contrast(1.05) sepia(0.14) brightness(0.98);
+}
+.public-site.spot-noir {
+  --spot: rgba(86, 214, 197, 0.95);
+  --spot-soft: rgba(71, 123, 255, 0.09);
+  --depth-top: rgba(71, 123, 255, 0.09);
+  --focus-ring: rgba(66, 214, 197, 0.25);
+  --img-grade: saturate(0.92) contrast(1.06) brightness(0.98);
+}
+
+/* ---------- 6. Film grain: poori site par halka sa texture ---------- */
+.public-site::after {
+  content: '';
+  position: fixed;
+  inset: -120px;
+  z-index: 9990;
+  pointer-events: none;
+  opacity: 0.11;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain-shift 1s steps(6) infinite;
+}
+@keyframes grain-shift {
+  0% { transform: translate(0, 0); }
+  17% { transform: translate(-40px, 25px); }
+  33% { transform: translate(30px, -45px); }
+  50% { transform: translate(-25px, -20px); }
+  67% { transform: translate(45px, 35px); }
+  83% { transform: translate(-35px, 15px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* ---------- 6. Sections ke beech narm gradient ---------- */
+.public-site main > section {
+  position: relative;
+  isolation: isolate;
+}
+.public-site main > section:not(:first-of-type)::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 140px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--depth-top), transparent);
+}
+
+/* ---------- 10. Images ka ek jaisa colour tone (cinematic grade) ---------- */
+.public-site main img:not([data-nograde]) {
+  filter: var(--img-grade);
+}
+
+/* ---------- Spotlight border cards ---------- */
+.public-site .spot-card:not(.absolute):not(.fixed):not(.sticky) {
+  position: relative;
+}
+.public-site .spot-card::before,
+.public-site .spot-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.public-site .spot-card::before {
+  padding: 1.5px;
+  background: radial-gradient(240px circle at var(--mx, -999px) var(--my, -999px), var(--spot), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.public-site .spot-card::after {
+  background: radial-gradient(380px circle at var(--mx, -999px) var(--my, -999px), var(--spot-soft), transparent 65%);
+}
+.public-site .spot-card:hover::before,
+.public-site .spot-card:hover::after {
+  opacity: 1;
+}
+
+/* ---------- 9. Primary buttons par chamak ka guzarna (shine sweep) ---------- */
+.public-site [class*="from-[#E5C158]"]:not(.absolute):not(.fixed),
+.public-site [class*="to-[#2C5AE0]"]:not(.absolute):not(.fixed) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.public-site [class*="from-[#E5C158]"]::after,
+.public-site [class*="to-[#2C5AE0]"]::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -70%;
+  width: 45%;
+  height: 100%;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.75s ease;
+}
+.public-site [class*="from-[#E5C158]"]:hover::after,
+.public-site [class*="to-[#2C5AE0]"]:hover::after {
+  left: 140%;
+}
+
+/* ---------- 9. Input focus par narm glow ---------- */
+.public-site input:focus,
+.public-site textarea:focus,
+.public-site select:focus {
+  box-shadow: 0 0 0 4px var(--focus-ring);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+/* ---------- 9. Chhoti details: scrollbar aur text selection ---------- */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 175, 55, 0.45) #0b0b0d;
+}
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #0b0b0d;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.4);
+  border-radius: 999px;
+  border: 2px solid #0b0b0d;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.65);
+}
+
+/* ---------- Custom cursor ---------- */
+html.has-custom-cursor,
+html.has-custom-cursor * {
+  cursor: none !important;
+}
+html.has-custom-cursor input,
+html.has-custom-cursor textarea,
+html.has-custom-cursor [contenteditable='true'] {
+  cursor: text !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-site::after {
+    animation: none;
+  }
+  .public-site .spot-card::before,
+  .public-site .spot-card::after {
+    transition: none;
+  }
 }

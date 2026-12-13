@@ -75,15 +75,15 @@ function FeatureCard({ feature, index, total, progress, isLuxe, theme }) {
     </div>
   );
 }
-
-export default function HomeFeatures() {
+export default function HomeFeatures({ showHeader = true }) {
   const { theme, themeId } = useTheme();
   const isLuxe = themeId === 'midnightLuxe';
   const container = useRef(null);
   const { scrollYProgress } = useScroll({ target: container, offset: ['start start', 'end end'] });
 
   return (
-    <section className="relative border-t border-white/10 px-6 pt-24 lg:px-12">
+    <section className={`relative px-6 lg:px-12 ${showHeader ? 'border-t border-white/10 pt-24' : 'pt-4'}`}>
+      {showHeader && (
       <div className="mx-auto mb-10 flex max-w-[1180px] flex-col justify-between gap-6 md:flex-row md:items-end">
         <Reveal>
           <span className={`text-xs font-semibold uppercase tracking-[0.2em] ${theme.accentTextClass}`}>Features</span>
@@ -102,6 +102,7 @@ export default function HomeFeatures() {
           </Magnetic>
         </Reveal>
       </div>
+      )}
 
       <div ref={container} className="relative">
         {FEATURES.map((f, i) => (

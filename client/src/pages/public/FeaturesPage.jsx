@@ -1,17 +1,13 @@
-import {
-  BarChart3,
-  BellRing,
-  Building2,
-  CalendarClock,
-  CheckCircle2,
-  Layers,
-  Map,
-  ShieldCheck,
-  Users,
-} from 'lucide-react';
+import { Building2, CheckCircle2, Layers, ShieldCheck, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import InteractiveFloorPlan from '../../components/floorplan/InteractiveFloorPlan';
+import HomeFeatures from '../../components/home/HomeFeatures';
 import PublicLayout from '../../components/layout/PublicLayout';
+import Magnetic from '../../components/motion/Magnetic';
+import Reveal from '../../components/motion/Reveal';
+import TiltCard from '../../components/motion/TiltCard';
+import PageCTA from '../../components/page/PageCTA';
+import PageHero from '../../components/page/PageHero';
 import { useTheme } from '../../context/ThemeContext';
 
 export default function FeaturesPage() {
@@ -61,83 +57,78 @@ export default function FeaturesPage() {
 
   return (
     <PublicLayout>
-      <div className="max-w-[1380px] mx-auto px-6 lg:px-12 py-14 space-y-16">
-        <div className="max-w-3xl">
-          <span className={`text-xs font-semibold uppercase tracking-[0.16em] ${theme.accentTextClass}`}>
-            Platform Capabilities
-          </span>
-          <h1 className="text-3xl sm:text-5xl font-bold text-white mt-2 mb-4">
-            End-to-End Exhibition & Trade Show Technology
-          </h1>
-          <p className={`text-base leading-relaxed ${theme.textMutedClass}`}>
-            Every role — Attendee, Exhibitor, and Admin Organizer — operates on a cohesive,
-            theme-synchronized interface engineered for international convention centers.
-          </p>
-        </div>
+      <PageHero
+        eyebrow="Platform Capabilities"
+        title="End-to-End Exhibition & Trade Show Technology"
+        description="Every role, Attendee, Exhibitor and Admin Organizer, operates on a cohesive, theme-synchronized interface engineered for international convention centers."
+      />
 
-        {/* Role Feature Suites */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {roleSuites.map((suite) => {
+      {/* Role Feature Suites */}
+      <section className="px-6 py-24 lg:px-12">
+        <div className="mx-auto grid max-w-[1380px] grid-cols-1 gap-6 lg:grid-cols-3">
+          {roleSuites.map((suite, i) => {
             const Icon = suite.icon;
             return (
-              <div
-                key={suite.role}
-                className={`rounded-2xl border p-6 flex flex-col justify-between ${theme.cardClass}`}
-              >
-                <div>
-                  <div className={`w-11 h-11 rounded-xl border flex items-center justify-center mb-4 ${theme.iconBoxClass}`}>
-                    <Icon className="w-5 h-5" />
+              <Reveal key={suite.role} delay={i * 0.12} className="h-full">
+                <TiltCard className="h-full">
+                  <div className={`flex h-full flex-col justify-between rounded-2xl border p-6 ${theme.cardClass}`}>
+                    <div>
+                      <div className={`mb-4 flex h-11 w-11 items-center justify-center rounded-xl border ${theme.iconBoxClass}`}>
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <h2 className="mb-4 text-xl font-bold text-white">{suite.role}</h2>
+                      <ul className="mb-6 space-y-2.5">
+                        {suite.items.map((pt) => (
+                          <li key={pt} className="flex items-start gap-2 text-sm text-zinc-300">
+                            <CheckCircle2 className={`mt-0.5 h-4 w-4 shrink-0 ${theme.accentTextClass}`} />
+                            <span>{pt}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <Magnetic className="block">
+                      <Link
+                        to={suite.link}
+                        className={`block w-full rounded-full py-2.5 text-center text-xs font-semibold ${theme.primaryBtnClass}`}
+                      >
+                        {suite.cta}
+                      </Link>
+                    </Magnetic>
                   </div>
-                  <h2 className="text-xl font-bold text-white mb-4">{suite.role}</h2>
-                  <ul className="space-y-2.5 mb-6">
-                    {suite.items.map((pt) => (
-                      <li key={pt} className="flex items-start gap-2 text-sm text-zinc-300">
-                        <CheckCircle2 className={`w-4 h-4 shrink-0 mt-0.5 ${theme.accentTextClass}`} />
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <Link
-                  to={suite.link}
-                  className={`w-full text-center py-2.5 rounded-full text-xs font-semibold ${theme.primaryBtnClass}`}
-                >
-                  {suite.cta}
-                </Link>
-              </div>
+                </TiltCard>
+              </Reveal>
             );
           })}
         </div>
+      </section>
 
-        {/* Core Technical Modules */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {[
-            { icon: Map, title: 'Live Booth Mapping', desc: 'Visual Available / Reserved / Booked booth status controls.' },
-            { icon: CalendarClock, title: 'Multi-Track Scheduling', desc: 'Assign speakers, topics, rooms & time slots.' },
-            { icon: BarChart3, title: 'Expo Analytics', desc: 'Track booth traffic, session fill rates & attendee engagement.' },
-            { icon: BellRing, title: 'Smart Reminders', desc: 'Instant notifications for approvals, sessions & inquiries.' },
-          ].map((m) => {
-            const Icon = m.icon;
-            return (
-              <div key={m.title} className={`rounded-2xl border p-5 ${theme.cardClass}`}>
-                <Icon className={`w-5 h-5 mb-3 ${theme.accentTextClass}`} />
-                <h3 className="text-base font-bold text-white mb-1">{m.title}</h3>
-                <p className={`text-xs leading-relaxed ${theme.textMutedClass}`}>{m.desc}</p>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Live Interactive Floor Plan Showcase */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest">
-            <Layers className={`w-4 h-4 ${theme.accentTextClass}`} />
-            <span className={theme.accentTextClass}>Live Interactive Module</span>
-          </div>
-          <InteractiveFloorPlan mode="public" />
-        </div>
+      {/* Core modules: stacking cards */}
+      <div className="border-t border-white/10 pt-20">
+        <Reveal className="mx-auto max-w-[1180px] px-6 lg:px-12">
+          <span className={`text-xs font-semibold uppercase tracking-[0.2em] ${theme.accentTextClass}`}>Core modules</span>
+          <h2 className="mt-2 max-w-xl text-4xl font-bold leading-[1.1] text-white sm:text-5xl">
+            Four tools that run the whole show.
+          </h2>
+        </Reveal>
+        <HomeFeatures showHeader={false} />
       </div>
+
+      {/* Live Interactive Floor Plan Showcase */}
+      <section className={`border-t border-white/10 px-6 py-24 lg:px-12 ${theme.surfaceClass}`}>
+        <div className="mx-auto max-w-[1380px] space-y-4">
+          <Reveal>
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest">
+              <Layers className={`h-4 w-4 ${theme.accentTextClass}`} />
+              <span className={theme.accentTextClass}>Live Interactive Module</span>
+            </div>
+          </Reveal>
+          <Reveal delay={0.1} y={40}>
+            <InteractiveFloorPlan mode="public" />
+          </Reveal>
+        </div>
+      </section>
+
+      <PageCTA />
     </PublicLayout>
   );
 }

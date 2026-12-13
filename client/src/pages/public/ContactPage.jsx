@@ -1,6 +1,8 @@
 import { CheckCircle2, Mail, MapPin, MessageSquare, Phone, Send } from 'lucide-react';
 import { useState } from 'react';
 import PublicLayout from '../../components/layout/PublicLayout';
+import Reveal from '../../components/motion/Reveal';
+import PageHero from '../../components/page/PageHero';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import { contactApi } from '../../services/api';
@@ -39,32 +41,25 @@ export default function ContactPage() {
 
   return (
     <PublicLayout>
-      <div className="max-w-[1380px] mx-auto px-6 lg:px-12 py-14">
+      <PageHero
+        eyebrow="Contact & Feedback"
+        title="Connect with EventSphere Operations"
+        description="Have questions about expo passes, exhibitor pavilion bookings, or organizer tools? Submit feedback or contact our regional exhibition desks."
+      />
+      <div className="max-w-[1380px] mx-auto px-6 lg:px-12 py-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           {/* Left Info */}
           <div className="lg:col-span-5 space-y-6">
-            <div>
-              <span className={`text-xs font-semibold uppercase tracking-[0.16em] ${theme.accentTextClass}`}>
-                Contact & Feedback
-              </span>
-              <h1 className="text-3xl sm:text-4xl font-bold text-white mt-2 mb-3">
-                Connect with EventSphere Operations
-              </h1>
-              <p className={`text-sm leading-relaxed ${theme.textMutedClass}`}>
-                Have questions about expo passes, exhibitor pavilion bookings, or organizer tools?
-                Submit feedback or contact our regional exhibition desks.
-              </p>
-            </div>
-
             <div className="space-y-4">
               {[
                 { icon: Mail, title: 'Exhibitor & Organizer Desk', detail: 'operations@eventsphere.io' },
                 { icon: Phone, title: 'Global Delegate Concierge', detail: '+1 (312) 555-0194' },
                 { icon: MapPin, title: 'Exhibition Operations HQ', detail: '2301 S King Drive, Chicago, IL' },
-              ].map((item) => {
+              ].map((item, i) => {
                 const Icon = item.icon;
                 return (
-                  <div key={item.title} className={`rounded-2xl border p-4 flex items-center gap-4 ${theme.cardClass}`}>
+                  <Reveal key={item.title} x={-40} y={0} delay={i * 0.12}>
+                  <div className={`rounded-2xl border p-4 flex items-center gap-4 transition hover:translate-x-1 ${theme.cardClass}`}>
                     <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${theme.iconBoxClass}`}>
                       <Icon className="w-4 h-4" />
                     </div>
@@ -73,13 +68,14 @@ export default function ContactPage() {
                       <div className="text-sm font-semibold text-white">{item.detail}</div>
                     </div>
                   </div>
+                  </Reveal>
                 );
               })}
             </div>
           </div>
 
           {/* Right Form */}
-          <div className="lg:col-span-7">
+          <Reveal x={50} y={0} delay={0.15} className="lg:col-span-7">
             <div className={`rounded-3xl border p-6 sm:p-8 ${theme.cardClass}`}>
               {submittedTicket ? (
                 <div className="text-center py-10 space-y-4">
@@ -190,7 +186,7 @@ export default function ContactPage() {
                 </form>
               )}
             </div>
-          </div>
+          </Reveal>
         </div>
       </div>
     </PublicLayout>

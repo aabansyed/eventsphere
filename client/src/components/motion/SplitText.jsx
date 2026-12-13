@@ -8,7 +8,7 @@ export default function SplitText({ text, delay = 0, stagger = 0.09, className =
   return (
     <span className="inline-block" aria-label={text}>
       {words.map((word, i) => (
-        <span key={i} className="inline-block overflow-hidden pb-[0.12em] align-bottom" aria-hidden="true">
+        <span key={i} className="inline-block overflow-hidden pb-[0.12em] pr-[0.08em] align-bottom" aria-hidden="true">
           <motion.span
             className={`inline-block ${className}`}
             initial={{ y: '110%', opacity: 0 }}

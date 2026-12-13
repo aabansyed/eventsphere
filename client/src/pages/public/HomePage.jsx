@@ -76,7 +76,7 @@ export default function HomePage() {
 
             <h1 className="text-[40px] sm:text-[52px] lg:text-[58px] xl:text-[64px] lg:whitespace-nowrap font-bold tracking-[-0.025em] leading-[1.07] text-white mb-5">
               <SplitText text="Plan. Connect." delay={0.15} />{' '}
-              <SplitText text="Grow." delay={0.5} className={theme.growGradientClass} />
+              <SplitText text="Grow." delay={0.5} className={`italic ${theme.growGradientClass}`} />
             </h1>
 
             <Reveal delay={0.7} y={18} className="mb-8">
