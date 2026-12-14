@@ -1,7 +1,9 @@
-import { ArrowRight, Building2, Lock, Mail, ShieldCheck, Users } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import PublicLayout from '../../components/layout/PublicLayout';
+import AuthPanel from '../../components/auth/AuthPanel';
+import AuthShell from '../../components/auth/AuthShell';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -9,38 +11,44 @@ const ROLES = [
   {
     id: 'attendee',
     label: 'Attendee',
-    desc: 'Explore expos, register & bookmark sessions',
-    icon: Users,
+    note: 'Your passes, bookmarks and personal schedule.',
     demoEmail: 'elena.vance@enterprise.com',
     redirect: '/events',
   },
   {
     id: 'exhibitor',
     label: 'Exhibitor',
-    desc: 'Manage company profile, booths & staff',
-    icon: Building2,
+    note: 'Booth requests, documents and your booth staff.',
     demoEmail: 'expo@vanguard-robotics.example.com',
     redirect: '/dashboard/exhibitor',
   },
   {
     id: 'admin',
-    label: 'Admin / Organizer',
-    desc: 'Manage expos, approvals, schedules & analytics',
-    icon: ShieldCheck,
+    label: 'Organizer',
+    note: 'Approvals, multi-track schedules and live analytics.',
     demoEmail: 'admin@eventsphere.io',
     redirect: '/dashboard/admin',
   },
 ];
 
 export default function SignInPage() {
-  const { theme } = useTheme();
-  const { signIn } = useAppState();
+  const { theme, themeId } = useTheme();
+  const { signIn, addNotification } = useAppState();
   const navigate = useNavigate();
+  const isLuxe = themeId === 'midnightLuxe';
 
   const [role, setRole] = useState('attendee');
-  const [email, setEmail] = useState('elena.vance@enterprise.com');
-  const [password, setPassword] = useState('••••••••••••');
+  const [email, setEmail] = useState(ROLES[0].demoEmail);
+  const [password, setPassword] = useState('eventsphere-demo');
+  const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(true);
   const [error, setError] = useState('');
+  const [errorKey, setErrorKey] = useState(0);
+  const [loading, setLoading] = useState(false);
+
+  const active = ROLES.find((r) => r.id === role);
+  const focus = isLuxe ? 'focus:border-[#D4AF37]' : 'focus:border-[#42D6C5]';
+  const field = `w-full rounded-lg border border-white/15 bg-white/[0.03] px-4 py-3 text-sm text-white outline-none transition placeholder:text-zinc-500 ${focus}`;
 
   const handleSelectRole = (r) => {
     setRole(r.id);
@@ -51,129 +59,201 @@ export default function SignInPage() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!email.includes('@') || password.length < 4) {
-      setError('Please enter a valid email and password (min 4 characters).');
+      setError('Enter a valid email and a password of at least 4 characters.');
+      setErrorKey((k) => k + 1);
       return;
     }
-    signIn({ email, role });
-    const target = ROLES.find((r) => r.id === role)?.redirect || '/';
-    navigate(target);
+    setError('');
+    setLoading(true);
+    setTimeout(() => {
+      signIn({ email, role });
+      navigate(active.redirect);
+    }, 700);
   };
 
   return (
-    <PublicLayout>
-      <div className="max-w-[1160px] mx-auto px-6 lg:px-12 py-14">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          {/* Left Role Selection Panel */}
-          <div className="lg:col-span-5 space-y-5">
-            <span className={`text-xs font-semibold uppercase tracking-[0.16em] ${theme.accentTextClass}`}>
-              Account Access
-            </span>
-            <h1 className="text-3xl sm:text-4xl font-bold text-white leading-tight">
-              Sign In to EventSphere
-            </h1>
-            <p className={`text-sm leading-relaxed ${theme.textMutedClass}`}>
-              Select your workspace role to access the public attendee experience, exhibitor booth
-              portal, or organizer administration suite.
-            </p>
+    <AuthShell
+      panel={
+        <AuthPanel>
+          <p className={`mb-5 text-[11px] font-semibold uppercase tracking-[0.24em] ${theme.accentTextClass}`}>
+            Welcome back
+          </p>
+          <h2 className="max-w-md text-6xl leading-[1.02] text-white">
+            The whole show, <span className={`italic ${theme.accentTextClass}`}>one sign-in away.</span>
+          </h2>
+          <div className="mt-10 max-w-sm border-t border-white/20 pt-5">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={role}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.3 }}
+              >
+                <p className="text-[11px] uppercase tracking-[0.2em] text-zinc-400">Signing in as {active.label}</p>
+                <p className="mt-2 text-lg text-zinc-100">{active.note}</p>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+          <dl className="mt-12 grid max-w-md grid-cols-3 gap-6 text-white">
+            {[
+              ['50+', 'Countries'],
+              ['500+', 'Expos'],
+              ['250K+', 'Delegates'],
+            ].map(([v, l]) => (
+              <div key={l}>
+                <dd className="font-display text-4xl">{v}</dd>
+                <dt className="mt-1 text-[11px] uppercase tracking-[0.18em] text-zinc-400">{l}</dt>
+              </div>
+            ))}
+          </dl>
+        </AuthPanel>
+      }
+    >
+      <div className="w-full max-w-md">
+        <p className={`text-[11px] font-semibold uppercase tracking-[0.24em] ${theme.accentTextClass}`}>Account access</p>
+        <h1 className="mt-3 text-5xl text-white">Sign in</h1>
+        <p className={`mt-3 text-sm leading-relaxed ${theme.textMutedClass}`}>
+          Choose your role and continue to your workspace. Demo credentials are pre-filled for each role.
+        </p>
 
-            <div className="space-y-3 pt-2">
-              {ROLES.map((r) => {
-                const Icon = r.icon;
-                const active = role === r.id;
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => handleSelectRole(r)}
-                    className={`w-full text-left rounded-2xl border p-4 flex items-start gap-3.5 transition cursor-pointer ${
-                      active ? theme.sidebarActiveClass : `${theme.cardClass} opacity-80 hover:opacity-100`
+        {/* Role switch */}
+        <div className="mt-8 grid grid-cols-3 rounded-lg border border-white/10 bg-white/[0.03] p-1" role="tablist">
+          {ROLES.map((r) => {
+            const on = r.id === role;
+            return (
+              <button
+                key={r.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => handleSelectRole(r)}
+                className={`relative isolate cursor-pointer rounded-md py-2.5 text-xs font-medium transition ${
+                  on ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                {on && (
+                  <motion.span
+                    layoutId="role-pill"
+                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                    className={`absolute inset-0 -z-10 rounded-md border ${
+                      isLuxe ? 'border-[#D4AF37]/40 bg-[#D4AF37]/15' : 'border-[#42D6C5]/40 bg-[#477BFF]/20'
                     }`}
-                  >
-                    <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${theme.iconBoxClass}`}>
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-bold text-white">{r.label}</div>
-                      <div className="text-xs text-zinc-400 mt-0.5">{r.desc}</div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Right Sign In Form */}
-          <div className="lg:col-span-7">
-            <div className={`rounded-3xl border p-6 sm:p-9 ${theme.cardClass}`}>
-              <div className="mb-6">
-                <h2 className="text-2xl font-bold text-white">
-                  Sign in as {ROLES.find((r) => r.id === role)?.label}
-                </h2>
-                <p className={`text-xs mt-1 ${theme.textMutedClass}`}>
-                  Frontend authentication simulation — ready to wire to Express/JWT `/api/auth/login`.
-                </p>
-              </div>
-
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-                    Work Email Address
-                  </label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="name@company.com"
-                      className={`w-full pl-10 pr-4 py-3 rounded-xl text-sm border ${theme.inputClass}`}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-                    Password
-                  </label>
-                  <div className="relative">
-                    <Lock className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="password"
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter your password"
-                      className={`w-full pl-10 pr-4 py-3 rounded-xl text-sm border ${theme.inputClass}`}
-                    />
-                  </div>
-                </div>
-
-                {error && (
-                  <p className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2">
-                    {error}
-                  </p>
+                  />
                 )}
+                {r.label}
+              </button>
+            );
+          })}
+        </div>
 
-                <button
-                  type="submit"
-                  className={`w-full py-3.5 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer ${theme.primaryBtnClass}`}
-                >
-                  <span>Sign In to Workspace</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </form>
+        <motion.form
+          key={errorKey}
+          animate={error ? { x: [0, -8, 8, -5, 5, 0] } : { x: 0 }}
+          transition={{ duration: 0.4 }}
+          onSubmit={handleSubmit}
+          className="mt-7 space-y-5"
+          noValidate
+        >
+          <div>
+            <label htmlFor="email" className="mb-2 block text-xs font-medium text-zinc-300">
+              Work email
+            </label>
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@company.com"
+              className={field}
+            />
+          </div>
 
-              <div className="mt-6 pt-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-400">
-                <span>New to EventSphere?</span>
-                <Link to="/get-started" className={`font-semibold ${theme.accentTextClass} hover:underline`}>
-                  Create an Attendee or Exhibitor Account →
-                </Link>
-              </div>
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <label htmlFor="password" className="block text-xs font-medium text-zinc-300">
+                Password
+              </label>
+              <button
+                type="button"
+                onClick={() => addNotification('Password reset', 'Reset links are turned off in this demo build.')}
+                className={`cursor-pointer text-xs ${theme.accentTextClass} hover:underline`}
+              >
+                Forgot password?
+              </button>
+            </div>
+            <div className="relative">
+              <input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                className={`${field} pr-12`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((s) => !s)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer p-1 text-zinc-400 transition hover:text-white"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
           </div>
-        </div>
+
+          <label className="flex cursor-pointer items-center gap-2.5 text-xs text-zinc-400">
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(e) => setRemember(e.target.checked)}
+              className={`h-4 w-4 cursor-pointer rounded border-white/20 bg-transparent ${isLuxe ? 'accent-[#D4AF37]' : 'accent-[#42D6C5]'}`}
+            />
+            Keep me signed in on this device
+          </label>
+
+          <AnimatePresence>
+            {error && (
+              <motion.p
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="overflow-hidden rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300"
+                role="alert"
+              >
+                {error}
+              </motion.p>
+            )}
+          </AnimatePresence>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className={`inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full py-3.5 text-sm font-semibold transition disabled:cursor-wait disabled:opacity-80 ${theme.primaryBtnClass}`}
+          >
+            {loading ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Signing you in…</span>
+              </>
+            ) : (
+              <>
+                <span>Continue to workspace</span>
+                <ArrowRight className="h-4 w-4" />
+              </>
+            )}
+          </button>
+        </motion.form>
+
+        <p className="mt-8 text-sm text-zinc-400">
+          New to EventSphere?{' '}
+          <Link to="/get-started" className={`font-semibold ${theme.accentTextClass} hover:underline`}>
+            Create an account
+          </Link>
+        </p>
       </div>
-    </PublicLayout>
+    </AuthShell>
   );
 }

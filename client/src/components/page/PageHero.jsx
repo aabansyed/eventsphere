@@ -1,68 +1,116 @@
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { useTheme } from '../../context/ThemeContext';
-import CursorGlow from '../motion/CursorGlow';
-import Float from '../motion/Float';
+import Img from '../common/Img';
+import CountUp from '../motion/CountUp';
 import Reveal from '../motion/Reveal';
 import SplitText from '../motion/SplitText';
 
 /**
- * Andar ke pages ka animated hero: tairti hui roshni, grid, lafz-by-lafz title,
- * mouse ke peeche glow, aur scroll par halka parallax.
- * children = hero ke neeche ka extra hissa (buttons ya search bar).
+ * Andar ke pages ka editorial hero: asli photo, breadcrumb, numbered eyebrow,
+ * bara serif title (italic accent ke saath) aur dayen taraf key numbers.
+ *
+ * Props: index ("02"), crumb ("Events"), parent ({label, to} - beech ka breadcrumb), eyebrow, title,
+ *        accent (italic gold hissa), description, image ({src, fallback}), meta ([{ value, label }]), children
  */
-export default function PageHero({ eyebrow, title, description, children }) {
-  const { theme, themeId } = useTheme();
-  const isLuxe = themeId === 'midnightLuxe';
+export default function PageHero({ index, crumb, parent, eyebrow, title, accent, description, image, meta = [], children }) {
+  const { theme } = useTheme();
   const ref = useRef(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
-  const contentY = useTransform(scrollYProgress, [0, 1], [0, 90]);
+  const imgY = useTransform(scrollYProgress, [0, 1], [0, 140]);
+  const imgScale = useTransform(scrollYProgress, [0, 1], [1.04, 1.18]);
+  const contentY = useTransform(scrollYProgress, [0, 1], [0, 70]);
   const contentOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
-  const orbY = useTransform(scrollYProgress, [0, 1], [0, 160]);
 
-  const c1 = isLuxe ? 'rgba(212,175,55,0.20)' : 'rgba(66,214,197,0.16)';
-  const c2 = isLuxe ? 'rgba(200,142,50,0.14)' : 'rgba(71,123,255,0.18)';
+  const titleWords = title.split(' ').length;
 
   return (
-    <section ref={ref} className="relative overflow-hidden border-b border-white/10">
-      <motion.div style={{ y: orbY }} className="pointer-events-none absolute inset-0" aria-hidden="true">
-        <Float distance={14} duration={7}>
-          <div className="absolute -left-24 top-[-120px] h-[420px] w-[420px] rounded-full blur-3xl" style={{ background: c1 }} />
-        </Float>
-        <Float distance={18} duration={9} delay={1}>
-          <div className="absolute right-[-120px] top-10 h-[360px] w-[360px] rounded-full blur-3xl" style={{ background: c2 }} />
-        </Float>
-        <div
-          className="absolute inset-0 opacity-[0.07]"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right,#fff 1px,transparent 1px),linear-gradient(to bottom,#fff 1px,transparent 1px)',
-            backgroundSize: '64px 64px',
-            WebkitMaskImage: 'radial-gradient(ellipse at 50% 0%, black, transparent 70%)',
-            maskImage: 'radial-gradient(ellipse at 50% 0%, black, transparent 70%)',
-          }}
-        />
+    <section ref={ref} className="relative isolate overflow-hidden border-b border-white/10">
+      {/* Photo + overlays */}
+      <motion.div style={{ y: imgY, scale: imgScale }} className="absolute inset-0 -z-10" aria-hidden="true">
+        {image && <Img image={image} alt="" loading="eager" className="h-full w-full object-cover" />}
       </motion.div>
-      <CursorGlow color={c1} size={520} />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/90 via-black/70 to-black/40" aria-hidden="true" />
+      <div
+        className="absolute inset-x-0 bottom-0 -z-10 h-40"
+        style={{ background: `linear-gradient(to top, ${theme.bgHex}, transparent)` }}
+        aria-hidden="true"
+      />
 
       <motion.div
         style={{ y: contentY, opacity: contentOpacity }}
-        className="relative z-10 mx-auto max-w-[1380px] px-6 py-16 lg:px-12 lg:py-24"
+        className="mx-auto grid max-w-[1380px] gap-12 px-6 pb-20 pt-16 lg:grid-cols-12 lg:px-12 lg:pb-28 lg:pt-24"
       >
-        <Reveal y={12}>
-          <span className={`text-xs font-semibold uppercase tracking-[0.2em] ${theme.accentTextClass}`}>{eyebrow}</span>
-        </Reveal>
-        <h1 className="mt-3 max-w-4xl text-4xl font-bold leading-[1.08] tracking-[-0.02em] text-white sm:text-5xl lg:text-6xl">
-          <SplitText text={title} delay={0.1} stagger={0.06} />
-        </h1>
-        {description && (
-          <Reveal delay={0.5} y={16}>
-            <p className={`mt-5 max-w-2xl text-base leading-relaxed sm:text-lg ${theme.textMutedClass}`}>{description}</p>
+        <div className="lg:col-span-8">
+          {/* Breadcrumb */}
+          <Reveal y={10}>
+            <nav aria-label="Breadcrumb" className="mb-10 flex items-center gap-2 text-xs text-zinc-400">
+              <Link to="/" className="transition hover:text-white">
+                Home
+              </Link>
+              <span className="text-zinc-600">/</span>
+              {parent && (
+                <>
+                  <Link to={parent.to} className="transition hover:text-white">
+                    {parent.label}
+                  </Link>
+                  <span className="text-zinc-600">/</span>
+                </>
+              )}
+              <span className="text-zinc-200">{crumb}</span>
+            </nav>
           </Reveal>
-        )}
-        {children && (
-          <Reveal delay={0.65} y={16} className="mt-8">
-            {children}
+
+          {/* Numbered eyebrow */}
+          <Reveal y={10} delay={0.05}>
+            <div className="mb-6 flex items-center gap-4">
+              {index && <span className={`font-display text-2xl italic ${theme.accentTextClass}`}>{index}</span>}
+              <span className="h-px w-12 bg-white/30" />
+              <span className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-300">{eyebrow}</span>
+            </div>
+          </Reveal>
+
+          <h1 className="max-w-4xl text-5xl leading-[1.04] tracking-[-0.02em] text-white sm:text-6xl lg:text-7xl">
+            <SplitText text={title} delay={0.1} stagger={0.06} />
+            {accent && (
+              <>
+                {' '}
+                <SplitText
+                  text={accent}
+                  delay={0.1 + titleWords * 0.06}
+                  stagger={0.06}
+                  className={`italic ${theme.accentTextClass}`}
+                />
+              </>
+            )}
+          </h1>
+
+          {description && (
+            <Reveal delay={0.55} y={16}>
+              <p className="mt-7 max-w-xl text-base leading-relaxed text-zinc-300 sm:text-lg">{description}</p>
+            </Reveal>
+          )}
+          {children && (
+            <Reveal delay={0.7} y={16} className="mt-9">
+              {children}
+            </Reveal>
+          )}
+        </div>
+
+        {/* Key numbers */}
+        {meta.length > 0 && (
+          <Reveal delay={0.4} x={30} y={0} className="hidden lg:col-span-4 lg:flex lg:items-end">
+            <dl className="w-full">
+              {meta.map((m) => (
+                <div key={m.label} className="flex items-baseline justify-between gap-6 border-t border-white/20 py-5">
+                  <dt className="text-[11px] uppercase tracking-[0.2em] text-zinc-400">{m.label}</dt>
+                  <dd className="font-display text-5xl text-white">
+                    <CountUp value={m.value} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </Reveal>
         )}
       </motion.div>

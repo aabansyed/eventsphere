@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  ArrowRight,
   Building2,
   CheckCircle2,
   Globe,
@@ -18,6 +19,8 @@ import PublicLayout from '../../components/layout/PublicLayout';
 import Reveal from '../../components/motion/Reveal';
 import TiltCard from '../../components/motion/TiltCard';
 import PageHero from '../../components/page/PageHero';
+import { TextFilters } from '../../components/page/Tabs';
+import { PAGE_IMAGES } from '../../config/homeImages';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import { EXHIBITION_CATEGORIES } from '../../data/mockData';
@@ -29,9 +32,7 @@ export default function ExhibitorsPage() {
   const [searchParams] = useSearchParams();
 
   const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState(
-    searchParams.get('category') || 'All'
-  );
+  const [categoryFilter, setCategoryFilter] = useState(searchParams.get('category') || 'All');
   const [expoFilter, setExpoFilter] = useState('All');
   const [selectedExhibitor, setSelectedExhibitor] = useState(null);
   const [inquiryMessage, setInquiryMessage] = useState('');
@@ -71,151 +72,126 @@ export default function ExhibitorsPage() {
     setInquiryMessage('');
   };
 
+  const countries = new Set(exhibitors.map((e) => e.country)).size;
+
   return (
     <PublicLayout>
       <PageHero
-        eyebrow="Exhibitor Directory & Profiles"
-        title="Verified Global Exhibitors"
-        description="Search pavilion partners by industry, product catalog, or booth identifier and send direct meeting inquiries."
+        index="03"
+        crumb="Exhibitors"
+        eyebrow="Directory & Profiles"
+        title="Meet the brands"
+        accent="on the floor."
+        description="Search verified pavilion partners by industry, product or booth number, then message them directly."
+        image={PAGE_IMAGES.exhibitors}
+        meta={[
+          { value: String(exhibitors.length), label: 'Verified exhibitors' },
+          { value: String(countries), label: 'Countries represented' },
+          { value: String(EXHIBITION_CATEGORIES.length), label: 'Industry sectors' },
+        ]}
       >
         <div className="relative w-full max-w-md">
-          <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search company, booth (A-101), product..."
-            className={`w-full pl-10 pr-4 py-3 rounded-xl text-sm border ${theme.inputClass}`}
+            placeholder="Search company, booth (A-101) or product"
+            style={{ boxShadow: 'none' }}
+            className="w-full border-0 border-b border-white/30 bg-transparent py-3 pl-7 pr-2 text-sm text-white outline-none transition placeholder:text-zinc-400 focus:border-[#F0C86E]"
           />
         </div>
       </PageHero>
 
-      <div className="max-w-[1380px] mx-auto px-6 lg:px-12 py-12 space-y-10">
-        {/* Category & Expo Filters */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-white/10">
-          <div className="flex flex-wrap gap-2">
-            {['All', ...EXHIBITION_CATEGORIES.map((c) => c.name)].map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategoryFilter(cat)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${
-                  categoryFilter === cat
-                    ? theme.sidebarActiveClass
-                    : 'border-white/10 text-zinc-400 hover:text-white'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-
+      <div className="mx-auto max-w-[1380px] px-6 py-14 lg:px-12">
+        {/* Filters */}
+        <div className="flex flex-col justify-between gap-5 border-b border-white/10 pb-6 md:flex-row md:items-center">
+          <TextFilters
+            label="Filter by sector"
+            options={['All', ...EXHIBITION_CATEGORIES.map((c) => c.name)]}
+            value={categoryFilter}
+            onChange={setCategoryFilter}
+          />
           <select
             value={expoFilter}
             onChange={(e) => setExpoFilter(e.target.value)}
             aria-label="Filter by Expo"
-            className={`px-3.5 py-2 rounded-xl text-xs border ${theme.inputClass}`}
+            style={{ boxShadow: 'none' }}
+            className="cursor-pointer border-0 border-b border-white/25 bg-transparent py-2 pr-6 text-xs uppercase tracking-[0.16em] text-zinc-300 outline-none focus:border-[#F0C86E]"
           >
-            <option value="All">All Exhibitions</option>
+            <option value="All" className="bg-[#171717]">All exhibitions</option>
             {expos.map((expo) => (
-              <option key={expo.id} value={expo.id}>
+              <option key={expo.id} value={expo.id} className="bg-[#171717]">
                 {expo.title}
               </option>
             ))}
           </select>
         </div>
 
-        {/* Exhibitor Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* Cards */}
+        <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
           {filteredExhibitors.map((exh, idx) => (
             <Reveal key={exh.id} delay={(idx % 3) * 0.1} className="h-full">
-            <TiltCard className="h-full" max={5}>
-            <article
-              data-cursor="view"
-              className={`h-full rounded-2xl border overflow-hidden flex flex-col justify-between transition group ${theme.cardClass}`}
-            >
-              <div>
-                <div className="relative h-40 overflow-hidden">
-                  <img
-                    src={exh.image || '/images/hero-auditorium.jpg'}
-                    alt={exh.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-                  <div
-                    className={`absolute bottom-3 left-5 w-11 h-11 rounded-xl border flex items-center justify-center font-bold text-sm backdrop-blur-md ${theme.iconBoxClass}`}
-                  >
-                    {exh.name
-                      .split(' ')
-                      .slice(0, 2)
-                      .map((w) => w[0])
-                      .join('')}
-                  </div>
-                  <div className="absolute top-3 right-3 text-right">
-                    <span
-                      className={`inline-block px-3 py-1 rounded-full text-xs font-semibold border backdrop-blur-md ${theme.badgeClass}`}
-                    >
+              <TiltCard className="h-full" max={3}>
+                <article
+                  data-cursor="view"
+                  className={`group flex h-full flex-col overflow-hidden rounded-xl border ${theme.cardClass}`}
+                >
+                  <div className="relative h-48 overflow-hidden">
+                    <img
+                      src={exh.image || '/images/hero-auditorium.jpg'}
+                      alt={exh.name}
+                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+                    <span className="absolute left-4 top-4 bg-black/65 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-white backdrop-blur">
                       Booth {exh.boothId}
                     </span>
                   </div>
-                </div>
 
-                <div className="p-6 pt-4">
-                  <div className={`text-xs font-medium mb-1 ${theme.accentTextClass}`}>
-                    {exh.category} • {exh.hall}
-                  </div>
-                  <h2 className="text-xl font-bold text-white mb-1">{exh.name}</h2>
-                  <p className="text-xs text-zinc-300 mb-3">{exh.tagline}</p>
-                  <p className={`text-sm leading-relaxed mb-4 ${theme.textMutedClass}`}>
-                    {exh.description}
-                  </p>
+                  <div className="flex flex-1 flex-col p-7">
+                    <p className={`text-[11px] font-semibold uppercase tracking-[0.2em] ${theme.accentTextClass}`}>
+                      {exh.category} · {exh.hall}
+                    </p>
+                    <h2 className="mt-3 text-3xl leading-[1.1] text-white">{exh.name}</h2>
+                    <p className="mt-2 text-sm text-zinc-300">{exh.tagline}</p>
+                    <p className={`mt-4 line-clamp-3 text-sm leading-relaxed ${theme.textMutedClass}`}>
+                      {exh.description}
+                    </p>
 
-                  <div className="space-y-1.5 mb-5">
-                    <div className="text-[11px] uppercase tracking-wider text-zinc-400">
-                      Featured Products & Solutions
+                    <div className="mt-6 border-t border-white/10 pt-4">
+                      <p className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">Featured</p>
+                      <p className="mt-1.5 text-sm text-zinc-200">{exh.products.map((p) => p.name).join(' · ')}</p>
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {exh.products.map((p) => (
-                        <span
-                          key={p.name}
-                          className="px-2.5 py-1 rounded-lg text-[11px] bg-white/[0.04] border border-white/10 text-zinc-200"
-                        >
-                          {p.name}
-                        </span>
-                      ))}
+
+                    <div className="mt-auto flex items-center justify-between gap-3 pt-6">
+                      <span className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
+                        <MapPin className="h-3.5 w-3.5" /> {exh.country}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedExhibitor(exh);
+                          setInquirySent(false);
+                        }}
+                        className="group/btn inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-white"
+                      >
+                        <span className="underline-offset-4 group-hover/btn:underline">View profile</span>
+                        <ArrowRight className="h-4 w-4 transition-transform group-hover/btn:translate-x-1" />
+                      </button>
                     </div>
                   </div>
-                </div>
-              </div>
-
-              <div className="px-6 pb-6 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
-                <span className="text-xs text-zinc-400 inline-flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5" /> {exh.country}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedExhibitor(exh);
-                    setInquirySent(false);
-                  }}
-                  className={`px-4 py-2 rounded-full text-xs font-semibold cursor-pointer ${theme.primaryBtnClass}`}
-                >
-                  View Profile & Contact
-                </button>
-              </div>
-            </article>
-            </TiltCard>
+                </article>
+              </TiltCard>
             </Reveal>
           ))}
         </div>
 
         {filteredExhibitors.length === 0 && (
-          <div className={`rounded-2xl border p-12 text-center ${theme.cardClass}`}>
-            <Building2 className="w-10 h-10 mx-auto text-zinc-500 mb-3" />
-            <h3 className="text-lg font-semibold text-white">No exhibitors match your filters</h3>
-            <p className={`text-sm mt-1 ${theme.textMutedClass}`}>
-              Try clearing the search query or selecting All Categories.
-            </p>
+          <div className="py-24 text-center">
+            <Building2 className="mx-auto mb-3 h-8 w-8 text-zinc-600" />
+            <h3 className="font-display text-3xl text-white">No exhibitors match your filters</h3>
+            <p className={`mt-2 text-sm ${theme.textMutedClass}`}>Try clearing the search or choosing All sectors.</p>
           </div>
         )}
       </div>

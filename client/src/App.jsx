@@ -5,6 +5,7 @@ import IntroSplash from './components/IntroSplash';
 import CustomCursor from './components/motion/CustomCursor';
 import SpotlightEffect from './components/motion/SpotlightEffect';
 import { AppStateProvider } from './context/AppStateContext';
+import { FEATURES } from './config/featuresData';
 import { ThemeProvider } from './context/ThemeContext';
 import GetStartedPage from './pages/auth/GetStartedPage';
 import SignInPage from './pages/auth/SignInPage';
@@ -15,6 +16,7 @@ import ContactPage from './pages/public/ContactPage';
 import EventDetailPage from './pages/public/EventDetailPage';
 import EventsPage from './pages/public/EventsPage';
 import ExhibitorsPage from './pages/public/ExhibitorsPage';
+import FeatureDetailPage from './pages/public/FeatureDetailPage';
 import FeaturesPage from './pages/public/FeaturesPage';
 import HomePage from './pages/public/HomePage';
 import NotFoundPage from './pages/public/NotFoundPage';
@@ -40,6 +42,10 @@ const PAGE_TITLES = {
 function titleFor(pathname) {
   if (PAGE_TITLES[pathname]) return PAGE_TITLES[pathname];
   if (pathname.startsWith('/events/')) return 'Event Details — EventSphere';
+  if (pathname.startsWith('/features/')) {
+    const f = FEATURES.find((x) => pathname === `/features/${x.slug}`);
+    return f ? `${f.title} — EventSphere` : 'Features — EventSphere';
+  }
   return 'Page not found — EventSphere';
 }
 
@@ -94,6 +100,7 @@ function AnimatedRoutes() {
           <Route path="/exhibitors" element={<ExhibitorsPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/features" element={<FeaturesPage />} />
+          <Route path="/features/:slug" element={<FeatureDetailPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/tour" element={<TourPage />} />
 

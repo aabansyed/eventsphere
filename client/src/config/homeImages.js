@@ -1,4 +1,3 @@
-
 // Home page ki images. src = aap ki download ki hui nayi image,
 // fallback = jab tak nayi image na ho, purani image chalegi (site kabhi khali nahi dikhegi).
 // Nayi images yahan rakhein: client/public/images/home/
@@ -9,4 +8,14 @@ export const HOME_IMAGES = {
   featureAnalytics: { src: '/images/home/feature-analytics.jpg', fallback: '/images/hero-globe-skyline.jpg' },
   featureAlerts: { src: '/images/home/feature-alerts.jpg', fallback: '/images/expo-convention-ext.jpg' },
   cta: { src: '/images/home/cta-night.jpg', fallback: '/images/expo-global-skyline.jpg' },
+};
+
+// Andar ke pages ke hero ki photos. Nayi photo yahan rakhein: client/public/images/pages/
+export const PAGE_IMAGES = {
+  events: { src: '/images/pages/events.jpg', fallback: '/images/expo-summit-hall.jpg' },
+  exhibitors: { src: '/images/pages/exhibitors.jpg', fallback: '/images/hero-auditorium.jpg' },
+  about: { src: '/images/pages/about.jpg', fallback: '/images/expo-global-skyline.jpg' },
+  features: { src: '/images/pages/features.jpg', fallback: '/images/hero-globe-skyline.jpg' },
+  contact: { src: '/images/pages/contact.jpg', fallback: '/images/expo-convention-ext.jpg' },
+  auth: { src: '/images/pages/auth.jpg', fallback: '/images/hero-auditorium.jpg' },
 };

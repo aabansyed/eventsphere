@@ -1,11 +1,12 @@
 import { motion, useMotionValueEvent, useScroll } from 'framer-motion';
-import { Bell, LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
+import { LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import EventSphereLogo from '../common/EventSphereLogo';
 import Footer from './Footer';
+import NotificationCenter from './NotificationCenter';
 import { ThemeIconButton, ThemeSwitcherBar } from '../common/ThemeToggle';
 import ScrollProgress from '../motion/ScrollProgress';
 import SmoothScroll from '../motion/SmoothScroll';
@@ -19,11 +20,10 @@ const NAV_ITEMS = [
   { label: 'Contact', to: '/contact' },
 ];
 
-export default function PublicLayout({ children, overlayHeader = false }) {
+export default function PublicLayout({ children, overlayHeader = false, hideFooter = false }) {
   const { theme, themeId } = useTheme();
-  const { user, signOut, notifications, markAllNotificationsRead } = useAppState();
+  const { user, signOut } = useAppState();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { scrollY } = useScroll();
@@ -35,7 +35,6 @@ export default function PublicLayout({ children, overlayHeader = false }) {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const unreadCount = notifications.filter((n) => n.unread).length;
   const isLuxe = themeId === 'midnightLuxe';
 
   const dashboardRoute =
@@ -106,64 +105,8 @@ export default function PublicLayout({ children, overlayHeader = false }) {
 
           {/* Right Action Controls */}
           <div className="flex items-center gap-2.5 sm:gap-3">
-            {/* Notifications Bell */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setNotifOpen((prev) => !prev);
-                  markAllNotificationsRead();
-                }}
-                aria-label="Notifications and Reminders"
-                className="relative w-10 h-10 rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.09] flex items-center justify-center text-white/85 transition cursor-pointer"
-              >
-                <Bell className="w-[16px] h-[16px]" />
-                {unreadCount > 0 && (
-                  <span
-                    className={`absolute top-2 right-2 w-2 h-2 rounded-full ${
-                      isLuxe ? 'bg-[#D4AF37]' : 'bg-[#42D6C5]'
-                    }`}
-                  />
-                )}
-              </button>
-
-              {notifOpen && (
-                <div
-                  className={`absolute right-0 mt-2 w-80 rounded-2xl border p-4 shadow-2xl z-50 backdrop-blur-xl ${
-                    isLuxe
-                      ? 'bg-[#1D1D1D]/95 border-[#D4AF37]/30'
-                      : 'bg-[#18263B]/95 border-[#477BFF]/35'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-white">
-                      Reminders & Updates
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setNotifOpen(false)}
-                      className="text-xs text-zinc-400 hover:text-white cursor-pointer"
-                    >
-                      Close
-                    </button>
-                  </div>
-                  <div data-lenis-prevent className="space-y-2.5 max-h-64 overflow-y-auto">
-                    {notifications.slice(0, 4).map((n) => (
-                      <div
-                        key={n.id}
-                        className="p-2.5 rounded-xl bg-black/25 border border-white/10 text-xs"
-                      >
-                        <div className="flex items-center justify-between gap-2 font-semibold text-white">
-                          <span>{n.title}</span>
-                          <span className="text-[10px] text-zinc-400">{n.time}</span>
-                        </div>
-                        <p className="text-zinc-300 mt-1 leading-relaxed">{n.detail}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+            {/* Notifications */}
+            <NotificationCenter />
 
             {/* Theme Switcher Button (Sun/Moon matching screenshot) */}
             <ThemeIconButton />
@@ -278,7 +221,7 @@ export default function PublicLayout({ children, overlayHeader = false }) {
         <ThemeSwitcherBar />
       </div>
 
-      <Footer />
+      {!hideFooter && <Footer />}
     </div>
   );
 }
