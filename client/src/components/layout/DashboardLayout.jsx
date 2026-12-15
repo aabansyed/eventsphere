@@ -10,12 +10,13 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import EventSphereLogo from '../common/EventSphereLogo';
-import { ThemeIconButton, ThemeSwitcherBar } from '../common/ThemeToggle';
+import { ThemeIconButton } from '../common/ThemeToggle';
+import PortalIntro from '../portal/PortalIntro';
 
 export default function DashboardLayout({
   roleTitle,
@@ -36,15 +37,34 @@ export default function DashboardLayout({
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const navigate = useNavigate();
+  const rootRef = useRef(null);
 
   const isLuxe = themeId === 'midnightLuxe';
   const unreadCount = notifications.filter((n) => n.unread).length;
   const displayName = user?.name || defaultDisplayName;
 
+  // Pointer-follow spotlight on every .portal-card
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    const move = (e) => {
+      const el = e.target.closest?.('.portal-card');
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--px', `${e.clientX - r.left}px`);
+      el.style.setProperty('--py', `${e.clientY - r.top}px`);
+    };
+    root.addEventListener('pointermove', move, { passive: true });
+    return () => root.removeEventListener('pointermove', move);
+  }, []);
+
   return (
     <div
-      className={`min-h-screen flex transition-colors duration-300 ${theme.bgClass} ${theme.textMainClass}`}
+      ref={rootRef}
+      data-portal-theme={themeId}
+      className={`portal-root min-h-screen flex transition-colors duration-300 ${theme.bgClass} ${theme.textMainClass}`}
     >
+      <PortalIntro />
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div
@@ -55,7 +75,7 @@ export default function DashboardLayout({
 
       {/* Left Sidebar matching Screenshot Architecture */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 w-[252px] shrink-0 border-r flex flex-col justify-between transition-transform duration-300 ${
+        className={`fixed lg:sticky lg:top-0 lg:h-screen inset-y-0 left-0 z-50 w-[252px] shrink-0 border-r flex flex-col justify-between transition-transform duration-300 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         } ${
           isLuxe
@@ -98,22 +118,26 @@ export default function DashboardLayout({
 
           {/* Sidebar Nav Links with Horizontal Gradient Active Highlight */}
           <nav className="space-y-1" aria-label="Portal Navigation">
-            {navItems.map((item) => {
+            {navItems.map((item, idx) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
+              const showGroup = item.group && item.group !== navItems[idx - 1]?.group;
               return (
+                <Fragment key={item.id}>
+                {showGroup && (
+                  <div className="portal-label px-3.5 pt-3.5 pb-1 text-[9.5px]">{item.group}</div>
+                )}
                 <button
-                  key={item.id}
                   type="button"
                   onClick={() => {
                     onSelectTab(item.id);
                     setSidebarOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] font-medium transition-all cursor-pointer ${
+                  className={`w-full flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl text-[13.5px] font-medium transition-all cursor-pointer ${
                     active
                       ? isLuxe
-                        ? 'bg-gradient-to-r from-[#D4AF37]/85 via-[#9A7820]/45 to-transparent border-l-2 border-[#F5E6C8] text-white shadow-[0_4px_18px_rgba(212,175,55,0.2)]'
-                        : 'bg-gradient-to-r from-[#477BFF]/85 via-[#254E9E]/45 to-transparent border-l-2 border-[#42D6C5] text-white shadow-[0_4px_18px_rgba(71,123,255,0.25)]'
+                        ? "relative bg-[#D4AF37]/[0.09] text-[#F5E6C8] before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[2px] before:rounded-full before:bg-[#D4AF37] before:shadow-[0_0_12px_#D4AF37]"
+                        : "relative bg-[#477BFF]/[0.12] text-white before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[2px] before:rounded-full before:bg-[#42D6C5] before:shadow-[0_0_12px_#42D6C5]"
                       : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
                   }`}
                 >
@@ -133,6 +157,7 @@ export default function DashboardLayout({
                     </span>
                   )}
                 </button>
+                </Fragment>
               );
             })}
           </nav>
@@ -342,13 +367,9 @@ export default function DashboardLayout({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-7 pb-24 max-w-[1440px] w-full mx-auto">{children}</main>
+        <main className="flex-1 p-4 sm:p-7 pb-12 max-w-[1440px] w-full mx-auto">{children}</main>
       </div>
 
-      {/* Persistent Theme Switcher Pill */}
-      <div className="fixed bottom-5 right-5 z-40">
-        <ThemeSwitcherBar />
-      </div>
     </div>
   );
 }

@@ -1,12 +1,14 @@
 import { motion, useMotionValueEvent, useScroll } from 'framer-motion';
-import { LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
-import { useState } from 'react';
+import { LayoutDashboard, LogOut, Menu, Search, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import EventSphereLogo from '../common/EventSphereLogo';
 import Footer from './Footer';
 import NotificationCenter from './NotificationCenter';
+import SearchPalette from './SearchPalette';
+import SlantedNav from './SlantedNav';
 import { ThemeIconButton, ThemeSwitcherBar } from '../common/ThemeToggle';
 import ScrollProgress from '../motion/ScrollProgress';
 import SmoothScroll from '../motion/SmoothScroll';
@@ -20,11 +22,15 @@ const NAV_ITEMS = [
   { label: 'Contact', to: '/contact' },
 ];
 
+// Navbar ka style: 'slanted' (tirchhe tabs) ya 'classic' (pehle wala underline). Bas ye ek lafz badlein.
+const NAV_STYLE = 'slanted';
+
 export default function PublicLayout({ children, overlayHeader = false, hideFooter = false }) {
   const { theme, themeId } = useTheme();
   const { user, signOut } = useAppState();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { scrollY } = useScroll();
   useMotionValueEvent(scrollY, 'change', (y) => {
@@ -34,6 +40,18 @@ export default function PublicLayout({ children, overlayHeader = false, hideFoot
   });
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Ctrl / Cmd + K se search kholo
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const isLuxe = themeId === 'midnightLuxe';
 
@@ -75,7 +93,11 @@ export default function PublicLayout({ children, overlayHeader = false, hideFoot
           <EventSphereLogo />
 
           {/* Center Nav Links */}
-          <nav className="hidden lg:flex items-center gap-8" aria-label="Primary Navigation">
+          {NAV_STYLE === 'slanted' && <SlantedNav items={NAV_ITEMS} />}
+          <nav
+            className={`${NAV_STYLE === 'slanted' ? 'hidden lg:flex xl:hidden' : 'hidden lg:flex'} items-center gap-8`}
+            aria-label="Primary Navigation"
+          >
             {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.to}
@@ -105,6 +127,17 @@ export default function PublicLayout({ children, overlayHeader = false, hideFoot
 
           {/* Right Action Controls */}
           <div className="flex items-center gap-2.5 sm:gap-3">
+            {/* Search */}
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search (Ctrl K)"
+              title="Search (Ctrl K)"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-white/85 transition hover:bg-white/[0.09]"
+            >
+              <Search className="h-[16px] w-[16px]" />
+            </button>
+
             {/* Notifications */}
             <NotificationCenter />
 
@@ -222,6 +255,8 @@ export default function PublicLayout({ children, overlayHeader = false, hideFoot
       </div>
 
       {!hideFooter && <Footer />}
+
+      <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
   );
 }

@@ -26,21 +26,22 @@ import KpiSparklineCard from '../../components/dashboard/KpiSparklineCard';
 import PerformanceAreaChart from '../../components/dashboard/PerformanceAreaChart';
 import InteractiveFloorPlan from '../../components/floorplan/InteractiveFloorPlan';
 import DashboardLayout from '../../components/layout/DashboardLayout';
+import ExhibitorHome from '../../components/portal/ExhibitorHome';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import { EXHIBITION_CATEGORIES } from '../../data/mockData';
 
 const EXHIBITOR_NAV = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'profile', label: 'Company Profile', icon: Building2 },
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'Overview' },
+  { id: 'profile', label: 'Company Profile', icon: Building2, group: 'Company' },
   { id: 'products', label: 'Products & Services', icon: Package },
-  { id: 'applications', label: 'Expo Applications', icon: ClipboardCheck },
+  { id: 'applications', label: 'Expo Applications', icon: ClipboardCheck, group: 'Expo' },
   { id: 'booths', label: 'Booth Selection', icon: Layers },
   { id: 'documents', label: 'Documents', icon: FileUp },
   { id: 'staff', label: 'Staff & Passes', icon: Users },
-  { id: 'messages', label: 'Messages', icon: MessageSquare },
-  { id: 'analytics', label: 'Booth Analytics', icon: BarChart3 },
-  { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'messages', label: 'Messages', icon: MessageSquare, group: 'Communicate' },
+  { id: 'analytics', label: 'Booth Analytics', icon: BarChart3, group: 'Insights' },
+  { id: 'settings', label: 'Settings', icon: Settings, group: 'System' },
 ];
 
 export default function ExhibitorDashboard() {
@@ -160,177 +161,7 @@ export default function ExhibitorDashboard() {
       {/* ===================================================================== */}
       {/* TAB 1: EXHIBITOR OVERVIEW DASHBOARD (Matches Screenshot Layout)       */}
       {/* ===================================================================== */}
-      {activeTab === 'dashboard' && (
-        <div className="space-y-6">
-          {/* Welcome Banner with Blended Photography */}
-          <div
-            className={`relative rounded-3xl border overflow-hidden px-6 sm:px-8 py-7 sm:py-9 ${
-              isLuxe
-                ? 'border-[#D4AF37]/20 bg-[#151310]'
-                : 'border-[#477BFF]/25 bg-[#091326]'
-            }`}
-          >
-            <img
-              src={isLuxe ? '/images/dash-hero-luxe.jpg' : '/images/dash-hero-noir.jpg'}
-              alt="Exhibitor Pavilion Backdrop"
-              className="absolute right-0 top-0 h-full w-full lg:w-[62%] object-cover object-center opacity-80 pointer-events-none"
-            />
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                background: isLuxe
-                  ? 'linear-gradient(90deg, #151310 0%, #151310 38%, rgba(21,19,16,0.72) 64%, rgba(21,19,16,0.22) 100%)'
-                  : 'linear-gradient(90deg, #091326 0%, #091326 38%, rgba(9,19,38,0.72) 64%, rgba(9,19,38,0.2) 100%)',
-              }}
-            />
-
-            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                {!isLuxe && (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-[#18263B]/90 border border-[#42D6C5]/35 text-[#42D6C5] mb-3">
-                    <Sparkles className="w-3 h-3" /> {exhibitorProfile.companyName}
-                  </span>
-                )}
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight">
-                  Welcome back, {firstName}!
-                </h1>
-                <p className={`text-sm mt-1.5 ${theme.textMutedClass}`}>
-                  Manage Booth {exhibitorProfile.assignedBoothId}, product showcases, documents,
-                  and organizer communications.
-                </p>
-              </div>
-              <div className="hidden lg:block text-right">
-                <span className="text-xs font-medium tracking-wide text-zinc-300">
-                  Booth {exhibitorProfile.assignedBoothId} • {assignedBooth?.zone || 'North Wing'}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* 4 KPI Sparkline Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <KpiSparklineCard
-              icon={Layers}
-              value={exhibitorProfile.assignedBoothId || 'A-101'}
-              label="Assigned Booth"
-              delta="↑ Confirmed"
-              points={[18, 26, 22, 34, 32, 46, 44, 58]}
-            />
-            <KpiSparklineCard
-              icon={Users}
-              value="1,420"
-              label="Booth Lead Scans"
-              delta="↑ +24%"
-              points={[15, 22, 28, 26, 40, 48, 56, 68]}
-              strokeColor={isLuxe ? '#93C5FD' : '#42D6C5'}
-            />
-            <KpiSparklineCard
-              icon={Package}
-              value={exhibitorProfile.products.length}
-              label="Products Listed"
-              delta="↑ Public Live"
-              points={[12, 18, 22, 28, 32, 38, 44, 52]}
-            />
-            <KpiSparklineCard
-              icon={Activity}
-              value="99%"
-              label="Compliance Ready"
-              delta="↑ Docs Verified"
-              points={[24, 32, 36, 44, 50, 56, 60, 68]}
-            />
-          </div>
-
-          {/* Bento Row: Upcoming Expo + Performance Overview + Quick Actions */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div className={`lg:col-span-5 rounded-2xl border p-5 flex flex-col justify-between ${theme.cardClass}`}>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-base font-bold text-white">Upcoming Exhibiting Expo</h2>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('booths')}
-                  className={`text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${theme.accentTextClass}`}
-                >
-                  <span>Floor Map</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              {spotlightExpo && (
-                <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5 flex flex-col sm:flex-row gap-4 items-stretch">
-                  <div className="relative sm:w-44 h-36 sm:h-auto shrink-0 rounded-xl overflow-hidden">
-                    <img
-                      src={isLuxe ? '/images/expo-summit-hall.jpg' : '/images/expo-convention-ext.jpg'}
-                      alt={spotlightExpo.title}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-xl bg-black/75 backdrop-blur-md border border-white/20 text-center">
-                      <div className="text-[9px] uppercase tracking-wider text-zinc-300">OCT</div>
-                      <div className="text-sm font-bold text-white leading-none">18</div>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col justify-between flex-1 min-w-0">
-                    <div>
-                      <h3 className="text-base font-bold text-white leading-snug">
-                        {spotlightExpo.title}
-                      </h3>
-                      <p className={`text-xs mt-1 ${theme.textMutedClass}`}>
-                        Booth {exhibitorProfile.assignedBoothId} • {spotlightExpo.city}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-300 mt-3">
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="w-3 h-3" /> Setup: Oct 17
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Users className="w-3 h-3" /> {exhibitorProfile.staff.length} Staff Passes
-                        </span>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('booths')}
-                      className={`mt-4 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer ${theme.primaryBtnClass}`}
-                    >
-                      <span>Manage Booth</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="lg:col-span-4">
-              <PerformanceAreaChart title="Booth Traffic Engagement" />
-            </div>
-
-            <div className={`lg:col-span-3 rounded-2xl border p-5 flex flex-col justify-between ${theme.cardClass}`}>
-              <h2 className="text-base font-bold text-white mb-3">Quick Actions</h2>
-              <div className="space-y-2.5">
-                {[
-                  { label: 'Select Booth on Map', icon: Layers, action: () => setActiveTab('booths') },
-                  { label: 'Add Product Showcase', icon: Package, action: () => setActiveTab('products') },
-                  { label: 'Upload Compliance PDF', icon: FileUp, action: () => setActiveTab('documents') },
-                  { label: 'Message Organizer', icon: MessageSquare, action: () => setActiveTab('messages') },
-                ].map((act) => {
-                  const Icon = act.icon;
-                  return (
-                    <button
-                      key={act.label}
-                      type="button"
-                      onClick={act.action}
-                      className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.08] text-xs font-medium text-white transition cursor-pointer"
-                    >
-                      <Icon className={`w-4 h-4 ${theme.accentTextClass}`} />
-                      <span>{act.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {activeTab === 'dashboard' && <ExhibitorHome name={firstName} onNavigate={setActiveTab} />}
 
       {/* TAB 2: COMPANY PROFILE */}
       {activeTab === 'profile' && (
