@@ -21,7 +21,7 @@ const label = 'block text-[11px] font-medium uppercase tracking-[0.18em] text-zi
 
 export default function ContactPage() {
   const { theme } = useTheme();
-  const { addNotification } = useAppState();
+  const { addNotification, addContactLead } = useAppState();
 
   const [form, setForm] = useState({
     name: '',
@@ -47,6 +47,8 @@ export default function ContactPage() {
     e.preventDefault();
     if (!validate()) return;
     const res = await contactApi.submit(form);
+    // Admin portal ke "Contact Leads" mein bhi ye message dikhega
+    addContactLead({ ...form, ticketId: res.ticketId });
     setSubmittedTicket(res.ticketId);
     addNotification('Feedback Submitted', `Support reference ${res.ticketId} created.`);
   };

@@ -10,7 +10,8 @@ import {
   INITIAL_USERS,
 } from '../data/mockData';
 import { DEFAULT_SEATS, WALLET_START, clampSeats, getPrice, isValidSeats } from '../config/seats';
-import { TIME_SLOTS, formatDate } from '../config/exhibitions';
+import { TIME_SLOTS, formatDate, getNow, isExhibitionOver } from '../config/exhibitions';
+import { INITIAL_CONTACT_LEADS } from '../data/adminSeed';
 
 const AUTH_STORAGE_KEY = 'eventsphere_auth_user';
 const BOOKMARKS_STORAGE_KEY = 'eventsphere_bookmarks';
@@ -18,6 +19,10 @@ const EXPO_BOOKMARKS_KEY = 'eventsphere_expo_bookmarks';
 const REGISTRATIONS_KEY = 'eventsphere_registrations'; // { email: { expoId: paidAmount } }
 const WALLETS_KEY = 'eventsphere_wallets'; // { email: balance }
 const EXHIBITOR_PROFILES_KEY = 'eventsphere_exhibitor_profiles'; // { email: exhibitorProfile }
+const CONTACT_LEADS_KEY = 'eventsphere_contact_leads';
+
+// Users ka status ab teen hi: Approved / Pending / Rejected (purane 'Active' / 'Pending Review' convert ho jate hain)
+const normalizeUserStatus = (st) => (st === 'Active' ? 'Approved' : st === 'Pending Review' ? 'Pending' : st || 'Approved');
 
 // Demo exhibitor (Maya Chen) ka profile
 const DEFAULT_EXHIBITOR_PROFILE = {
@@ -141,11 +146,12 @@ export function AppStateProvider({ children }) {
   const [sessions, setSessions] = useState(INITIAL_SESSIONS);
   const [applications, setApplications] = useState(INITIAL_APPLICATIONS);
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
-  const [users, setUsers] = useState(INITIAL_USERS);
+  const [users, setUsers] = useState(() => INITIAL_USERS.map((u) => ({ ...u, status: normalizeUserStatus(u.status) })));
   const [tickets, setTickets] = useState(INITIAL_SUPPORT_TICKETS);
 
   const [registrations, setRegistrations] = useState(() => readJson(REGISTRATIONS_KEY, {}));
   const [wallets, setWallets] = useState(() => readJson(WALLETS_KEY, {}));
+  const [contactLeads, setContactLeads] = useState(() => readJson(CONTACT_LEADS_KEY, INITIAL_CONTACT_LEADS));
   const [bookmarkedExpoIds, setBookmarkedExpoIds] = useState(() => readJson(EXPO_BOOKMARKS_KEY, []));
   const [registeredSessionIds, setRegisteredSessionIds] = useState(['ses-1']);
   const [bookmarkedSessionIds, setBookmarkedSessionIds] = useState(() => {
@@ -198,6 +204,7 @@ export function AppStateProvider({ children }) {
 
   useEffect(() => writeJson(REGISTRATIONS_KEY, registrations), [registrations]);
   useEffect(() => writeJson(WALLETS_KEY, wallets), [wallets]);
+  useEffect(() => writeJson(CONTACT_LEADS_KEY, contactLeads), [contactLeads]);
   useEffect(() => writeJson(EXHIBITOR_PROFILES_KEY, exhibitorProfiles), [exhibitorProfiles]);
   useEffect(() => writeJson(EXPO_BOOKMARKS_KEY, bookmarkedExpoIds), [bookmarkedExpoIds]);
 
@@ -289,7 +296,8 @@ export function AppStateProvider({ children }) {
         name: acc.name,
         email: acc.email,
         role: role === 'admin' ? 'Admin / Organizer' : role === 'exhibitor' ? 'Exhibitor' : 'Attendee',
-        status: 'Active',
+        // Exhibitor ko organizer approve karta hai, baaki sab seedha approved
+        status: role === 'exhibitor' ? 'Pending' : 'Approved',
         joined: new Date().toISOString().slice(0, 10),
       },
     ]);
@@ -443,7 +451,11 @@ export function AppStateProvider({ children }) {
     applications
       .filter(
         (a) =>
-          a.kind === 'exhibition' && a.boothId === boothId && a.date === date && a.status !== 'Rejected'
+          a.kind === 'exhibition' &&
+          a.boothId === boothId &&
+          a.date === date &&
+          a.status !== 'Rejected' &&
+          a.status !== 'Completed'
       )
       .map((a) => a.timeSlot);
 
@@ -562,6 +574,7 @@ export function AppStateProvider({ children }) {
           subtitle: `${targetApp.type} by ${targetApp.companyName} · ${targetApp.timeSlot}`,
           category: targetApp.category || 'Exhibition',
           date: formatDate(targetApp.date),
+          isoDate: targetApp.date,
           timeSlot: targetApp.timeSlot,
           venue: `Booth ${targetApp.boothId}${booth?.floor ? ` · ${booth.floor}` : ''}`,
           city: targetApp.city || '',
@@ -579,6 +592,7 @@ export function AppStateProvider({ children }) {
           boothId: targetApp.boothId,
           floor: booth?.floor || '',
           exhibitorName: targetApp.companyName,
+          exhibitorEmail: targetApp.email || '',
           applicationId: targetApp.id,
         };
         setExpos((prev) => [published, ...prev]);
@@ -631,11 +645,138 @@ export function AppStateProvider({ children }) {
         )
       );
     }
+    if (targetApp) syncExhibitorForRequest(targetApp, decision);
     addNotification(
       `Application ${decision}`,
       `${targetApp?.companyName || 'Exhibitor'} was marked ${decision}.`,
       'admin'
     );
+  };
+
+  /** Become-an-exhibitor request ka faisla: Exhibitors list aur user ka status saath update hota hai. */
+  const syncExhibitorForRequest = (app, decision) => {
+    const key = norm(app.email);
+    if (key) {
+      setUsers((prev) => prev.map((u) => (norm(u.email) === key ? { ...u, status: decision } : u)));
+    }
+    if (decision === 'Approved') {
+      setExhibitors((prev) =>
+        prev.some((e) => norm(e.email) === key)
+          ? prev
+          : [
+              ...prev,
+              {
+                id: `exh-${app.id}`,
+                requestId: app.id,
+                name: app.companyName,
+                image: '/images/hero-auditorium.jpg',
+                tagline: app.category || 'New exhibitor',
+                category: app.category || 'General',
+                expoId: app.expoId || '',
+                expoName: app.expoName || '',
+                boothId: '',
+                hall: '',
+                country: app.country || '',
+                city: app.city || '',
+                website: app.website || '',
+                email: app.email || '',
+                verified: true,
+                description: app.notes || '',
+                products: [],
+                staff: app.contactName ? [{ name: app.contactName, role: 'Booth Lead' }] : [],
+              },
+            ]
+      );
+    } else {
+      setExhibitors((prev) => prev.filter((e) => e.requestId !== app.id));
+    }
+  };
+
+  /** Exhibitor Requests page: Approved / Rejected / Pending (kabhi bhi badal sakte hain). */
+  const setRequestStatus = (appId, status) => {
+    const app = applications.find((a) => a.id === appId);
+    if (!app || app.kind === 'exhibition') return;
+    setApplications((prev) => prev.map((a) => (a.id === appId ? { ...a, status } : a)));
+    syncExhibitorForRequest(app, status);
+    addNotification(`Exhibitor request ${status.toLowerCase()}`, `${app.companyName} was marked ${status}.`, 'admin');
+  };
+
+  /** Jo exhibition khatam ho gayi: Events se hata do, booth aur date/slot free kar do. */
+  const completeExhibition = (expoId) => {
+    const expo = expos.find((e) => e.id === expoId);
+    if (!expo) return;
+    setExpos((prev) => prev.filter((e) => e.id !== expoId));
+    if (expo.applicationId) {
+      setApplications((prev) => prev.map((a) => (a.id === expo.applicationId ? { ...a, status: 'Completed' } : a)));
+    }
+    const boothStillUsed = expos.some((e) => e.id !== expoId && e.boothId && e.boothId === expo.boothId);
+    if (expo.boothId && !boothStillUsed) {
+      setBooths((prev) =>
+        prev.map((b) =>
+          b.id === expo.boothId ? { ...b, status: 'Available', exhibitorId: null, exhibitorName: null } : b
+        )
+      );
+    }
+    addNotification('Exhibition completed', `"${expo.title}" finished. Booth ${expo.boothId} and its slot are free again.`, 'admin');
+  };
+
+  // Har 30 second mein check: jis exhibition ka date + time slot guzar gaya wo complete ho jati hai
+  useEffect(() => {
+    const sweep = () => {
+      const now = getNow();
+      expos
+        .filter((e) => e.applicationId && isExhibitionOver(e.isoDate, e.timeSlot, now))
+        .forEach((e) => completeExhibition(e.id));
+    };
+    sweep();
+    const timer = setInterval(sweep, 30000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expos]);
+
+  // Contact page ki leads
+  const addContactLead = (data) => {
+    const lead = {
+      id: `lead-${Date.now()}`,
+      ticketId: data.ticketId || `TKT-${Math.floor(1000 + Math.random() * 9000)}`,
+      name: data.name.trim(),
+      email: data.email.trim(),
+      category: data.category,
+      subject: data.subject.trim(),
+      message: data.message.trim(),
+      submittedAt: new Date().toISOString(),
+      status: 'Unread',
+    };
+    setContactLeads((prev) => [lead, ...prev]);
+    addNotification('New contact lead', `${lead.name}: ${lead.subject}`, 'admin');
+    return lead;
+  };
+
+  const setContactLeadRead = (leadId, read = true) => {
+    setContactLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, status: read ? 'Read' : 'Unread' } : l)));
+  };
+
+  const deleteContactLead = (leadId) => {
+    setContactLeads((prev) => prev.filter((l) => l.id !== leadId));
+  };
+
+  // Attendees / users
+  const updateUserStatus = (userId, status) => {
+    setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, status } : u)));
+  };
+
+  const deleteUser = async (userId) => {
+    const target = users.find((u) => u.id === userId);
+    if (!target) return { ok: false, error: 'User not found.' };
+    if (user && norm(user.email) === norm(target.email)) {
+      return { ok: false, error: 'You cannot delete the account you are signed in with.' };
+    }
+    setUsers((prev) => prev.filter((u) => u.id !== userId));
+    // Login account bhi hata do taake wo dobara sign in na kar sake
+    const accounts = await loadAccounts();
+    writeAccounts(accounts.filter((a) => norm(a.email) !== norm(target.email)));
+    addNotification('User deleted', `${target.name} was removed from the platform.`, 'admin');
+    return { ok: true };
   };
 
   const updateBoothStatus = (boothId, status, exhibitorName) => {
@@ -704,6 +845,14 @@ export function AppStateProvider({ children }) {
         submitExhibition,
         getTakenSlots,
         reviewApplication,
+        setRequestStatus,
+        completeExhibition,
+        contactLeads,
+        addContactLead,
+        setContactLeadRead,
+        deleteContactLead,
+        updateUserStatus,
+        deleteUser,
         notifications,
         addNotification,
         markAllNotificationsRead,

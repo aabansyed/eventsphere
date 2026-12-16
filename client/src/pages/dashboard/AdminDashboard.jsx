@@ -1,49 +1,43 @@
 import {
-  Activity,
-  ArrowRight,
   BarChart3,
   Building2,
   Calendar,
-  CalendarClock,
   Check,
   CheckCircle2,
   ClipboardCheck,
-  Clock,
-  Download,
-  Edit3,
   FileBarChart2,
+  Inbox,
   Layers,
   LayoutDashboard,
-  MapPin,
-  Plus,
   Settings,
   ShieldCheck,
-  Sparkles,
-  Star,
-  Trash2,
-  TrendingUp,
-  UserPlus,
+  UserCheck,
   Users,
   X,
 } from 'lucide-react';
-import { formatDate } from '../../config/exhibitions';
 import { useState } from 'react';
+import AdminEventsPanel from '../../components/admin/AdminEventsPanel';
+import AttendeesPanel from '../../components/admin/AttendeesPanel';
+import ContactLeadsPanel from '../../components/admin/ContactLeadsPanel';
+import ExhibitorRequestsPanel from '../../components/admin/ExhibitorRequestsPanel';
+import ExhibitorsTable from '../../components/admin/ExhibitorsTable';
 import StatusBadge from '../../components/common/StatusBadge';
-import KpiSparklineCard from '../../components/dashboard/KpiSparklineCard';
 import PerformanceAreaChart from '../../components/dashboard/PerformanceAreaChart';
 import InteractiveFloorPlan from '../../components/floorplan/InteractiveFloorPlan';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import AdminHome from '../../components/portal/AdminHome';
-import { DEFAULT_SEATS, MAX_SEATS } from '../../config/seats';
+import { formatDate } from '../../config/exhibitions';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
-import { ANALYTICS_DATA, EXHIBITION_CATEGORIES } from '../../data/mockData';
+import { ANALYTICS_DATA } from '../../data/mockData';
 
 const ADMIN_NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'Overview' },
   { id: 'events', label: 'Events', icon: Calendar, group: 'Manage' },
   { id: 'exhibitors', label: 'Exhibitors', icon: Building2 },
+  { id: 'exhibitor-requests', label: 'Exhibitor Requests', icon: UserCheck },
   { id: 'attendees', label: 'Attendees', icon: Users },
+  { id: 'leads', label: 'Contact Leads', icon: Inbox },
   { id: 'applications', label: 'Applications', icon: ClipboardCheck },
   { id: 'booths', label: 'Booth Allocation', icon: Layers },
   { id: 'analytics', label: 'Analytics', icon: BarChart3, group: 'Insights' },
@@ -52,115 +46,32 @@ const ADMIN_NAV = [
 ];
 
 export default function AdminDashboard() {
-  const { theme, themeId } = useTheme();
-  const {
-    user,
-    expos,
-    createExpo,
-    updateExpo,
-    deleteExpo,
-    exhibitors,
-    applications,
-    reviewApplication,
-    sessions,
-    createSession,
-    users,
-    updateUserRole,
-    tickets,
-    resolveTicket,
-    notifications,
-    addNotification,
-  } = useAppState();
+  const { theme } = useTheme();
+  const { user, expos, applications, reviewApplication, tickets, resolveTicket, addNotification, contactLeads } = useAppState();
 
-  const isLuxe = themeId === 'midnightLuxe';
   const [activeTab, setActiveTab] = useState('dashboard');
   const [searchQuery, setSearchQuery] = useState('');
   const [liveFeedEnabled, setLiveFeedEnabled] = useState(true);
   const [appFilter, setAppFilter] = useState('All');
   const [exportToast, setExportToast] = useState(false);
 
-  const [editingExpoId, setEditingExpoId] = useState(null);
-  const [expoForm, setExpoForm] = useState({
-    title: '',
-    subtitle: '',
-    category: EXHIBITION_CATEGORIES[0].name,
-    date: 'Mar 14–16, 2027',
-    venue: 'Dubai World Trade Centre',
-    city: 'Dubai, UAE',
-    ticketPrice: '$149 Trade Pass',
-    boothsTotal: 140,
-    seatsTotal: DEFAULT_SEATS,
-    image: '/images/expo-summit-hall.jpg',
-    description: '',
-  });
-
-  const [sessionForm, setSessionForm] = useState({
-    expoId: expos[0]?.id || 'expo-1',
-    title: '',
-    topic: 'Exhibition Technology',
-    speaker: '',
-    day: 'Day 1 • Mar 14',
-    timeSlot: '01:30 – 02:45 PM',
-    location: 'Hall A Forum Stage',
-    type: 'Keynote',
-    capacity: 220,
-  });
-
   const firstName = (user?.name || 'Ravi Shankar').split(' ')[0];
-  const pendingCount = applications.filter((a) => a.status === 'Pending').length;
-  const navItems = ADMIN_NAV.map((i) =>
-    i.id === 'applications' && pendingCount > 0 ? { ...i, badge: pendingCount } : i
-  );
-  const spotlightExpo = expos[0];
 
-  const handleExpoSubmit = (e) => {
-    e.preventDefault();
-    if (!expoForm.title.trim()) return;
-    if (editingExpoId) {
-      updateExpo(editingExpoId, expoForm);
-      setEditingExpoId(null);
-    } else {
-      createExpo(expoForm);
-    }
-    setExpoForm({
-      title: '',
-      subtitle: '',
-      category: EXHIBITION_CATEGORIES[0].name,
-      date: 'Mar 14–16, 2027',
-      venue: 'Dubai World Trade Centre',
-      city: 'Dubai, UAE',
-      ticketPrice: '$149 Trade Pass',
-      boothsTotal: 140,
-      seatsTotal: DEFAULT_SEATS,
-      image: '/images/expo-summit-hall.jpg',
-      description: '',
-    });
-  };
+  // Applications page = Exhibitor portal se aayi "Register Exhibition" requests
+  const exhibitionApps = applications.filter((a) => a.kind === 'exhibition');
+  // Exhibitor Requests page = "Become an Exhibitor" signup requests
+  const signupRequests = applications.filter((a) => a.kind !== 'exhibition');
 
-  const handleEditExpo = (expo) => {
-    setEditingExpoId(expo.id);
-    setExpoForm({
-      title: expo.title,
-      subtitle: expo.subtitle,
-      category: expo.category,
-      date: expo.date,
-      venue: expo.venue,
-      city: expo.city,
-      ticketPrice: expo.ticketPrice,
-      boothsTotal: expo.boothsTotal,
-      seatsTotal: expo.seatsTotal,
-      image: expo.image || '/images/expo-summit-hall.jpg',
-      description: expo.description,
-    });
-    setActiveTab('events');
-  };
+  const pendingExhibitions = exhibitionApps.filter((a) => a.status === 'Pending').length;
+  const pendingRequests = signupRequests.filter((a) => a.status === 'Pending').length;
+  const unreadLeads = contactLeads.filter((l) => l.status === 'Unread').length;
 
-  const handleSessionSubmit = (e) => {
-    e.preventDefault();
-    if (!sessionForm.title.trim() || !sessionForm.speaker.trim()) return;
-    createSession(sessionForm);
-    setSessionForm((prev) => ({ ...prev, title: '', speaker: '' }));
+  const badges = {
+    applications: pendingExhibitions,
+    'exhibitor-requests': pendingRequests,
+    leads: unreadLeads,
   };
+  const navItems = ADMIN_NAV.map((i) => (badges[i.id] > 0 ? { ...i, badge: badges[i.id] } : i));
 
   const handleExportReport = () => {
     addNotification('Report Exported', 'EventSphere Q4 Expo & Booth Telemetry summary generated.');
@@ -168,21 +79,15 @@ export default function AdminDashboard() {
     setTimeout(() => setExportToast(false), 2600);
   };
 
-  const filteredApps = applications.filter((a) => {
+  const filteredApps = exhibitionApps.filter((a) => {
     const matchStatus = appFilter === 'All' || a.status === appFilter;
+    const q = searchQuery.toLowerCase();
     const matchSearch =
-      !searchQuery ||
-      a.companyName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      a.expoName.toLowerCase().includes(searchQuery.toLowerCase());
+      !q ||
+      a.companyName.toLowerCase().includes(q) ||
+      String(a.expoName || '').toLowerCase().includes(q);
     return matchStatus && matchSearch;
   });
-
-  const filteredExpos = expos.filter(
-    (ex) =>
-      !searchQuery ||
-      ex.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      ex.city.toLowerCase().includes(searchQuery.toLowerCase())
-  );
 
   return (
     <DashboardLayout
@@ -205,223 +110,42 @@ export default function AdminDashboard() {
       )}
 
       {/* ===================================================================== */}
-      {/* TAB 1: OVERVIEW DASHBOARD (Matches Screenshot Layout 1:1)             */}
+      {/* TAB 1: OVERVIEW DASHBOARD                                             */}
       {/* ===================================================================== */}
       {activeTab === 'dashboard' && <AdminHome name={firstName} onNavigate={setActiveTab} />}
 
       {/* ===================================================================== */}
-      {/* TAB 2: EVENTS CRUD (All cards have real photography)                  */}
+      {/* TAB 2: EVENTS — finalized exhibitions schedule (no create/edit/delete) */}
       {/* ===================================================================== */}
-      {activeTab === 'events' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <form onSubmit={handleExpoSubmit} className={`lg:col-span-5 rounded-2xl border p-6 space-y-3.5 ${theme.cardClass}`}>
-            <h2 className="text-lg font-bold text-white">
-              {editingExpoId ? 'Edit Exhibition' : 'Create New Exhibition'}
-            </h2>
-            <input
-              type="text"
-              required
-              value={expoForm.title}
-              onChange={(e) => setExpoForm({ ...expoForm, title: e.target.value })}
-              placeholder="Expo Title"
-              className={`w-full px-3.5 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}
-            />
-            <input
-              type="text"
-              required
-              value={expoForm.subtitle}
-              onChange={(e) => setExpoForm({ ...expoForm, subtitle: e.target.value })}
-              placeholder="Subtitle"
-              className={`w-full px-3.5 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <input
-                type="text"
-                value={expoForm.date}
-                onChange={(e) => setExpoForm({ ...expoForm, date: e.target.value })}
-                placeholder="Dates"
-                className={`w-full px-3.5 py-2 rounded-xl text-xs border ${theme.inputClass}`}
-              />
-              <input
-                type="text"
-                value={expoForm.city}
-                onChange={(e) => setExpoForm({ ...expoForm, city: e.target.value })}
-                placeholder="City, Country"
-                className={`w-full px-3.5 py-2 rounded-xl text-xs border ${theme.inputClass}`}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <select
-                value={expoForm.category}
-                onChange={(e) => setExpoForm({ ...expoForm, category: e.target.value })}
-                className={`w-full px-3 py-2 rounded-xl text-xs border ${theme.inputClass}`}
-              >
-                {EXHIBITION_CATEGORIES.map((c) => (
-                  <option key={c.id} value={c.name}>{c.name}</option>
-                ))}
-              </select>
-              <select
-                value={expoForm.image}
-                onChange={(e) => setExpoForm({ ...expoForm, image: e.target.value })}
-                className={`w-full px-3 py-2 rounded-xl text-xs border ${theme.inputClass}`}
-              >
-                <option value="/images/expo-summit-hall.jpg">Auditorium Hall Photo</option>
-                <option value="/images/expo-convention-ext.jpg">Convention Exterior Photo</option>
-                <option value="/images/expo-keynote-arena.jpg">Keynote Arena Photo</option>
-                <option value="/images/expo-global-skyline.jpg">Global Skyline Photo</option>
-              </select>
-            </div>
-            <input
-              type="number"
-              required
-              min={1}
-              max={MAX_SEATS}
-              value={expoForm.seatsTotal}
-              onChange={(e) => setExpoForm({ ...expoForm, seatsTotal: e.target.value })}
-              placeholder={`Seats (max ${MAX_SEATS})`}
-              aria-label="Seats"
-              className={`w-full px-3.5 py-2 rounded-xl text-xs border ${theme.inputClass}`}
-            />
-            <textarea
-              rows={3}
-              value={expoForm.description}
-              onChange={(e) => setExpoForm({ ...expoForm, description: e.target.value })}
-              placeholder="Exhibition overview..."
-              className={`w-full px-3.5 py-2 rounded-xl text-xs border ${theme.inputClass}`}
-            />
-            <div className="flex gap-2">
-              <button type="submit" className={`flex-1 py-2.5 rounded-full text-xs font-semibold cursor-pointer ${theme.primaryBtnClass}`}>
-                {editingExpoId ? 'Save Changes' : 'Publish Expo'}
-              </button>
-              {editingExpoId && (
-                <button type="button" onClick={() => setEditingExpoId(null)} className={`px-4 py-2.5 rounded-full text-xs cursor-pointer ${theme.outlineBtnClass}`}>
-                  Cancel
-                </button>
-              )}
-            </div>
-          </form>
-
-          <div className="lg:col-span-7 space-y-4">
-            {filteredExpos.map((ex) => (
-              <div key={ex.id} className={`rounded-2xl border p-4 flex flex-col sm:flex-row gap-4 items-center ${theme.cardClass}`}>
-                <img
-                  src={ex.image || '/images/expo-summit-hall.jpg'}
-                  alt={ex.title}
-                  className="w-full sm:w-36 h-24 rounded-xl object-cover shrink-0"
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="font-bold text-white text-sm truncate">{ex.title}</span>
-                  </div>
-                  <div className="text-xs text-zinc-400">
-                    {ex.date} • {ex.venue} • {ex.city}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleEditExpo(ex)}
-                    className="p-2 rounded-lg border border-white/15 hover:bg-white/10 text-zinc-300 cursor-pointer"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => deleteExpo(ex.id)}
-                    className="p-2 rounded-lg border border-rose-500/30 hover:bg-rose-500/15 text-rose-300 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {activeTab === 'events' && <AdminEventsPanel searchQuery={searchQuery} />}
 
       {/* ===================================================================== */}
-      {/* TAB 3: EXHIBITORS DIRECTORY                                           */}
+      {/* TAB 3: EXHIBITORS — registered exhibitors table                       */}
       {/* ===================================================================== */}
-      {activeTab === 'exhibitors' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {exhibitors.map((exh) => (
-            <div key={exh.id} className={`rounded-2xl border overflow-hidden ${theme.cardClass}`}>
-              <img
-                src={exh.image || '/images/hero-auditorium.jpg'}
-                alt={exh.name}
-                className="w-full h-36 object-cover"
-              />
-              <div className="p-5 space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className={theme.accentTextClass}>{exh.category}</span>
-                  <StatusBadge status="Approved" />
-                </div>
-                <h3 className="text-lg font-bold text-white">{exh.name}</h3>
-                <p className={`text-xs ${theme.textMutedClass}`}>{exh.tagline}</p>
-                <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs text-zinc-300">
-                  <span>Booth {exh.boothId}</span>
-                  <span>{exh.country}</span>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {activeTab === 'exhibitors' && <ExhibitorsTable />}
+
+      {/* ===================================================================== */}
+      {/* TAB 3b: EXHIBITOR REQUESTS — Become an Exhibitor form submissions     */}
+      {/* ===================================================================== */}
+      {activeTab === 'exhibitor-requests' && <ExhibitorRequestsPanel />}
 
       {/* ===================================================================== */}
       {/* TAB 4: ATTENDEES & USER MANAGEMENT                                    */}
       {/* ===================================================================== */}
-      {activeTab === 'attendees' && (
-        <div className={`rounded-2xl border p-6 space-y-4 ${theme.cardClass}`}>
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-white">Registered Attendees & Platform Users</h2>
-            <span className="text-xs text-zinc-400">{users.length} Sample Accounts</span>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="text-zinc-400 border-b border-white/10">
-                <tr>
-                  <th className="pb-2.5">Name & Email</th>
-                  <th className="pb-2.5">Assigned Role</th>
-                  <th className="pb-2.5">Joined</th>
-                  <th className="pb-2.5">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/10">
-                {users.map((u) => (
-                  <tr key={u.id}>
-                    <td className="py-3 pr-3">
-                      <div className="font-semibold text-white">{u.name}</div>
-                      <div className="text-zinc-400">{u.email}</div>
-                    </td>
-                    <td className="py-3 pr-3">
-                      <select
-                        value={u.role}
-                        onChange={(e) => updateUserRole(u.id, e.target.value)}
-                        className={`px-2.5 py-1 rounded-lg text-xs border ${theme.inputClass}`}
-                      >
-                        <option>Attendee</option>
-                        <option>Exhibitor</option>
-                        <option>Admin / Organizer</option>
-                      </select>
-                    </td>
-                    <td className="py-3 pr-3 text-zinc-400">{u.joined}</td>
-                    <td className="py-3"><StatusBadge status={u.status} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      {activeTab === 'attendees' && <AttendeesPanel />}
 
       {/* ===================================================================== */}
-      {/* TAB 5: EXHIBITOR APPLICATIONS REVIEW                                  */}
+      {/* TAB 4b: CONTACT LEADS                                                 */}
+      {/* ===================================================================== */}
+      {activeTab === 'leads' && <ContactLeadsPanel />}
+
+      {/* ===================================================================== */}
+      {/* TAB 5: EXHIBITION APPLICATIONS REVIEW (Register Exhibition requests)  */}
       {/* ===================================================================== */}
       {activeTab === 'applications' && (
         <div className={`rounded-2xl border p-6 space-y-5 ${theme.cardClass}`}>
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <h2 className="text-lg font-bold text-white">Exhibitor Applications & Exhibitions Queue</h2>
+            <h2 className="text-lg font-bold text-white">Exhibitions Queue</h2>
             <div className="flex gap-2">
               {['All', 'Pending', 'Approved', 'Rejected'].map((st) => (
                 <button
@@ -444,41 +168,40 @@ export default function AdminDashboard() {
                 <tr>
                   <th className="pb-3">Company</th>
                   <th className="pb-3">Exhibition</th>
-<th className="pb-3">Booth / Slot</th>
+                  <th className="pb-3">Booth / Slot</th>
                   <th className="pb-3">Status</th>
                   <th className="pb-3 text-right">Decision</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/10">
+                {filteredApps.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="py-10 text-center text-xs text-zinc-500">
+                      No exhibition requests match.
+                    </td>
+                  </tr>
+                )}
                 {filteredApps.map((app) => (
                   <tr key={app.id}>
                     <td className="py-3.5 pr-3">
                       <div className="font-semibold text-white">{app.companyName}</div>
                       <div className="text-zinc-400">{app.contactName} • {app.category}</div>
                     </td>
-                                       <td className="py-3.5 pr-3 text-zinc-300">
+                    <td className="py-3.5 pr-3 text-zinc-300">
                       <div>{app.expoName}</div>
-                      {app.kind === 'exhibition' && (
-                        <div className="text-zinc-500">
-                          {app.type} · {app.fee === 'Paid' ? `Paid $${app.feeAmount}` : 'Free'}
-                        </div>
-                      )}
+                      <div className="text-zinc-500">
+                        {app.type} · {app.fee === 'Paid' ? `Paid $${app.feeAmount}` : 'Free'}
+                      </div>
                     </td>
                     <td className="py-3.5 pr-3 text-white">
-                      {app.kind === 'exhibition' ? (
-                        <>
-                          <div>{app.boothId} ({app.boothSize})</div>
-                          <div className="text-zinc-400">{formatDate(app.date)} · {app.timeSlot}</div>
-                        </>
-                      ) : (
-                        <>{app.preferredBooth} ({app.boothSize}){app.seats ? ` • ${app.seats} seats` : ''}</>
-                      )}
+                      <div>{app.boothId} ({app.boothSize})</div>
+                      <div className="text-zinc-400">{formatDate(app.date)} · {app.timeSlot}</div>
                     </td>
                     <td className="py-3.5 pr-3"><StatusBadge status={app.status} /></td>
                     <td className="py-3.5 text-right space-x-2">
                       <button
                         type="button"
-                        disabled={app.status !== 'Pending' && app.kind === 'exhibition'}
+                        disabled={app.status !== 'Pending'}
                         onClick={() => reviewApplication(app.id, 'Approved', app.preferredBooth)}
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
@@ -486,7 +209,7 @@ export default function AdminDashboard() {
                       </button>
                       <button
                         type="button"
-                        disabled={app.status !== 'Pending' && app.kind === 'exhibition'}
+                        disabled={app.status !== 'Pending'}
                         onClick={() => reviewApplication(app.id, 'Rejected')}
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >

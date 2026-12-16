@@ -10,6 +10,8 @@ export default function StatusBadge({ status }) {
     'Pending Review': 'bg-amber-500/15 text-amber-300 border-amber-500/35',
     Booked: 'bg-sky-500/15 text-sky-300 border-sky-500/35',
     Open: 'bg-sky-500/15 text-sky-300 border-sky-500/35',
+    Unread: 'bg-sky-500/15 text-sky-300 border-sky-500/35',
+    Completed: 'bg-zinc-500/15 text-zinc-300 border-zinc-500/35',
     Rejected: 'bg-rose-500/15 text-rose-300 border-rose-500/35',
     High: 'bg-rose-500/15 text-rose-300 border-rose-500/35',
   };
