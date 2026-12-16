@@ -7,13 +7,6 @@ import PassCard from '../../components/auth/PassCard';
 import { useAppState } from '../../context/AppStateContext';
 
 const REDIRECT = { attendee: '/events', exhibitor: '/dashboard/exhibitor', admin: '/dashboard/admin' };
-const DEMO_PASSWORD = 'eventsphere-demo';
-const DEMOS = [
-  { id: 'attendee', label: 'Attendee', sub: 'Events & passes', email: 'elena.vance@enterprise.com' },
-  { id: 'exhibitor', label: 'Exhibitor', sub: 'Booth hub', email: 'expo@vanguard-robotics.example.com' },
-  { id: 'admin', label: 'Organizer', sub: 'Control room', email: 'admin@eventsphere.io' },
-];
-
 const niceName = (email) =>
   email.includes('@')
     ? email
@@ -53,12 +46,10 @@ export default function SignInPage() {
     return undefined;
   };
 
-  const demo = DEMOS.find((d) => d.email === email.trim().toLowerCase());
-
   return (
     <AuthStage
       caption="Walk in with your name on it."
-      visual={<PassCard name={niceName(email)} email={email.trim()} role={demo?.id || 'attendee'} />}
+      visual={<PassCard name={niceName(email)} email={email.trim()} role="attendee" />}
     >
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <div className="auth-eyebrow">Sign in</div>
@@ -84,24 +75,6 @@ export default function SignInPage() {
         <button type="submit" className="auth-btn" disabled={loading}>
           {loading ? <Loader2 className="animate-spin" /> : <>Sign in <ArrowRight className="arrow" /></>}
         </button>
-
-        <div className="auth-divider">Try a demo account</div>
-        <div className="auth-chips">
-          {DEMOS.map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              onClick={() => {
-                setEmail(d.email);
-                setPassword(DEMO_PASSWORD);
-                setError('');
-              }}
-            >
-              {d.label}
-              <small>{d.sub}</small>
-            </button>
-          ))}
-        </div>
 
         <p className="auth-foot">
           New to EventSphere? <Link to="/get-started">Create an account</Link>

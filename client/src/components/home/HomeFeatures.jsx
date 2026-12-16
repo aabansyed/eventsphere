@@ -1,11 +1,9 @@
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { useRef } from 'react';
-import { Link } from 'react-router-dom';
 import { FEATURES } from "../../config/featuresData";
 import { useTheme } from '../../context/ThemeContext';
 import Img from '../common/Img';
-import Magnetic from '../motion/Magnetic';
 import Reveal from '../motion/Reveal';
 
 function FeatureCard({ feature, index, total, progress, isLuxe, theme }) {
@@ -15,18 +13,10 @@ function FeatureCard({ feature, index, total, progress, isLuxe, theme }) {
     <div className="sticky top-0 flex h-screen items-center justify-center">
       <motion.div
         style={{ scale, top: `calc(${index} * 26px)` }}
-        data-cursor="view"
         className={`group relative grid h-[540px] w-full max-w-[1180px] origin-top grid-cols-1 overflow-hidden rounded-[32px] border border-white/10 shadow-[0_30px_80px_rgba(0,0,0,0.55)] md:grid-cols-2 ${
           isLuxe ? 'bg-[#14110D]' : 'bg-[#0A1730]'
         }`}
       >
-        {/* Poora card clickable (stretched link) */}
-        <Link
-          to={`/features/${feature.slug}`}
-          aria-label={`Explore ${feature.title}`}
-          className="absolute inset-0 z-10"
-        />
-
         <div className="flex flex-col justify-center gap-5 p-8 sm:p-12">
           <span className={`flex h-12 w-12 items-center justify-center rounded-xl border ${theme.iconBoxClass}`}>
             <Icon className="h-6 w-6" />
@@ -43,16 +33,12 @@ function FeatureCard({ feature, index, total, progress, isLuxe, theme }) {
               </li>
             ))}
           </ul>
-          <span className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-white">
-            <span className="underline-offset-4 group-hover:underline">Explore {feature.title}</span>
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1.5" />
-          </span>
         </div>
         <div className="relative hidden md:block">
           <Img
             image={feature.image}
             alt={feature.title}
-            className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+            className="absolute inset-0 h-full w-full object-cover "
           />
           <div className={`absolute inset-0 bg-gradient-to-r ${isLuxe ? 'from-[#14110D]' : 'from-[#0A1730]'} via-transparent to-transparent`} />
         </div>
@@ -74,18 +60,8 @@ export default function HomeFeatures({ showHeader = true }) {
           <Reveal>
             <span className={`text-xs font-semibold uppercase tracking-[0.2em] ${theme.accentTextClass}`}>Features</span>
             <h2 className="mt-2 max-w-xl text-4xl font-bold leading-[1.1] text-white sm:text-5xl">
-              Everything a show needs, in one place.
+              What you can do on EventSphere.
             </h2>
-          </Reveal>
-          <Reveal delay={0.1}>
-            <Magnetic>
-              <Link
-                to="/features"
-                className={`inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm ${theme.primaryBtnClass}`}
-              >
-                Explore all features <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Magnetic>
           </Reveal>
         </div>
       )}

@@ -23,7 +23,7 @@ export default function CountUp({ value, duration = 1.8 }) {
     });
     return () => controls.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inView]);
+  }, [inView, value]);
 
   if (!match) return <span>{value}</span>;
   return (

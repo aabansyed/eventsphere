@@ -114,7 +114,7 @@ export default function HomePricing() {
         </div>
 
         <Reveal delay={0.2} className="mt-10 text-center">
-          <Link to="/events#floor-plan" className={`text-sm font-medium ${theme.accentTextClass} hover:underline`}>
+          <Link to="/features/live-booth-mapping" className={`text-sm font-medium ${theme.accentTextClass} hover:underline`}>
             See live availability on the floor plan →
           </Link>
         </Reveal>

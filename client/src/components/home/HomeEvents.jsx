@@ -1,7 +1,6 @@
 import { ArrowRight, Calendar, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Img from '../common/Img';
-import StatusBadge from '../common/StatusBadge';
 import HorizontalScroll from '../motion/HorizontalScroll';
 import Magnetic from '../motion/Magnetic';
 import { useAppState } from '../../context/AppStateContext';
@@ -48,9 +47,6 @@ export default function HomeEvents() {
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/10" />
-          <div className="absolute left-5 top-5">
-            <StatusBadge status={expo.status} />
-          </div>
           <div className="absolute inset-x-0 bottom-0 space-y-3 p-6">
             <span className={`text-xs font-medium ${theme.accentTextClass}`}>{expo.category}</span>
             <h3 className="text-2xl font-bold leading-snug text-white">{expo.title}</h3>

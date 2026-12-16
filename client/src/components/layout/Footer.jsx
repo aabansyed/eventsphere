@@ -20,17 +20,13 @@ const LINK_GROUPS = [
     title: 'Explore',
     links: [
       { label: 'Events & Expos', to: '/events' },
-      { label: 'Floor Plans', to: '/events#floor-plan' },
-      { label: 'Schedule & Workshops', to: '/events#schedule' },
       { label: 'Virtual Venue Tour', to: '/tour' },
     ],
   },
   {
     title: 'For Exhibitors',
     links: [
-      { label: 'Apply for Booth Space', to: '/get-started?role=exhibitor' },
-      { label: 'Exhibitor Dashboard', to: '/dashboard/exhibitor' },
-      { label: 'Organizer Portal', to: '/dashboard/admin' },
+      { label: 'Become an Exhibitor', to: '/get-started?role=exhibitor' },
     ],
   },
   {

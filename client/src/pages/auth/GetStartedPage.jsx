@@ -1,58 +1,107 @@
-import { AlertCircle, ArrowLeft, ArrowRight, Check, Loader2, ShieldCheck, Store, Ticket } from 'lucide-react';
+import { AlertCircle, ArrowRight, Loader2, Store, Ticket } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import AuthStage from '../../components/auth/AuthStage';
 import Field from '../../components/auth/Field';
+import FileField from '../../components/auth/FileField';
 import PassCard from '../../components/auth/PassCard';
+import PasswordFields from '../../components/auth/PasswordFields';
 import { useAppState } from '../../context/AppStateContext';
 import { EXHIBITION_CATEGORIES } from '../../data/mockData';
 
-const TYPES = [
-  { id: 'attendee', title: 'Attendee', icon: Ticket, text: 'Register for expos and workshops, bookmark sessions and explore the live floor plan.', redirect: '/events' },
-  { id: 'exhibitor', title: 'Exhibitor', icon: Store, text: 'Apply for booth space, showcase products and manage your booth staff and documents.', redirect: '/dashboard/exhibitor' },
-  { id: 'admin', title: 'Organizer', icon: ShieldCheck, text: 'Launch trade shows, review applications and watch live floor analytics.', redirect: '/dashboard/admin' },
-];
+const REDIRECT = { attendee: '/events', exhibitor: '/dashboard/exhibitor', admin: '/dashboard/admin' };
+const OTHER = '__other__';
+const MAX_DOC_BYTES = 5 * 1024 * 1024;
+const DOC_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 
-function strength(pw) {
-  let s = 0;
-  if (pw.length >= 6) s += 1;
-  if (pw.length >= 10) s += 1;
-  if (/[A-Za-z]/.test(pw) && /\d/.test(pw)) s += 1;
-  if (/[^A-Za-z0-9]/.test(pw) || (/[A-Z]/.test(pw) && /[a-z]/.test(pw))) s += 1;
-  return pw ? Math.max(1, s) : 0;
-}
-const LABEL = ['', 'Weak', 'Fair', 'Good', 'Strong'];
-const COLOR = ['', '#fb7185', '#f59e0b', '#a3e635', '#34d399'];
+// Organizer accounts are never created here. An admin assigns that role from the organizer portal.
+const CHOICES = [
+  { id: 'attendee', title: 'Attendee', icon: Ticket, to: '/register', text: 'Register for expos and workshops, bookmark sessions and explore the live floor plan.' },
+  { id: 'exhibitor', title: 'Exhibitor', icon: Store, to: '/get-started?role=exhibitor', text: 'Apply for booth space, show your products and manage your booth team.' },
+];
 
 export default function GetStartedPage() {
   const [params] = useSearchParams();
-  const preset = params.get('role');
-  const hasPreset = TYPES.some((t) => t.id === preset);
-  const { register, submitExpoApplication, expos, user } = useAppState();
+  const { user } = useAppState();
+
+  if (user) return <Navigate to={REDIRECT[user.role] || '/events'} replace />;
+  return params.get('role') === 'exhibitor' ? <ExhibitorSignup /> : <RoleChooser />;
+}
+
+/** /get-started: pick attendee or exhibitor. */
+function RoleChooser() {
+  const [hover, setHover] = useState('attendee');
+  return (
+    <AuthStage caption="Two ways in. One pass." visual={<PassCard role={hover} />}>
+      <div className="auth-form">
+        <div className="auth-eyebrow">Get started</div>
+        <h1 className="auth-title">Who are you <em>joining as?</em></h1>
+        <p className="auth-lead">Pick the option that fits you. It only takes a minute.</p>
+        <div className="gs-types">
+          {CHOICES.map((c) => {
+            const Icon = c.icon;
+            return (
+              <Link
+                key={c.id}
+                to={c.to}
+                className="gs-type"
+                onMouseEnter={() => setHover(c.id)}
+                onFocus={() => setHover(c.id)}
+              >
+                <span className="ic"><Icon className="w-5 h-5" /></span>
+                <span>
+                  <h3>{c.title}</h3>
+                  <p>{c.text}</p>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+        <p className="auth-foot">Already registered? <Link to="/signin">Sign in</Link></p>
+      </div>
+    </AuthStage>
+  );
+}
+
+/** /get-started?role=exhibitor: company sign-up with registration document. */
+function ExhibitorSignup() {
+  const { register, submitExpoApplication, expos } = useAppState();
   const navigate = useNavigate();
 
-  const [step, setStep] = useState(hasPreset ? 2 : 1);
-  const [type, setType] = useState(hasPreset ? preset : 'attendee');
   const [form, setForm] = useState({
-    fullName: '', email: '', organization: '',
-    category: EXHIBITION_CATEGORIES[0].name, expoId: expos[0]?.id || 'expo-1',
+    fullName: '', email: '', organization: '', website: '', country: '', city: '',
+    category: EXHIBITION_CATEGORIES[0].name, otherCategory: '',
+    expoId: expos[0]?.id || OTHER, otherExpo: '',
     password: '', confirm: '',
   });
+  const [doc, setDoc] = useState(null);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const active = TYPES.find((t) => t.id === type);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  const sc = strength(form.password);
 
-  if (user) return <Navigate to={TYPES.find((t) => t.id === user.role)?.redirect || '/events'} replace />;
+  const pickDoc = (e) => {
+    const file = e.target.files?.[0] || null;
+    setDoc(file);
+    setErrors((prev) => ({ ...prev, doc: undefined }));
+  };
 
   const validate = () => {
     const n = {};
     if (!form.fullName.trim()) n.fullName = 'Full name is required.';
     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) n.email = 'Enter a valid email address.';
-    if (type === 'exhibitor' && !form.organization.trim()) n.organization = 'Company name is required.';
+    if (!form.organization.trim()) n.organization = 'Company name is required.';
+    if (form.website.trim() && !/^(https?:\/\/)?([\w-]+\.)+[\w-]{2,}(\/\S*)?$/i.test(form.website.trim())) {
+      n.website = 'Enter a valid website, like example.com.';
+    }
+    if (!form.country.trim()) n.country = 'Country is required.';
+    if (!form.city.trim()) n.city = 'City is required.';
+    if (form.category === OTHER && !form.otherCategory.trim()) n.otherCategory = 'Tell us your industry.';
+    if (form.expoId === OTHER && !form.otherExpo.trim()) n.otherExpo = 'Tell us which expo you are targeting.';
+    if (!doc) n.doc = 'Upload your company registration document.';
+    else if (!DOC_TYPES.includes(doc.type)) n.doc = 'Use a PDF, JPG or PNG file.';
+    else if (doc.size > MAX_DOC_BYTES) n.doc = 'File is too large. Maximum size is 5 MB.';
     if (form.password.length < 6) n.password = 'Use at least 6 characters.';
     if (form.confirm !== form.password) n.confirm = 'Passwords do not match.';
     setErrors(n);
@@ -65,7 +114,7 @@ export default function GetStartedPage() {
     if (!validate()) return;
     setLoading(true);
     const [res] = await Promise.all([
-      register({ name: form.fullName, email: form.email, password: form.password, role: type }),
+      register({ name: form.fullName, email: form.email, password: form.password, role: 'exhibitor' }),
       new Promise((r) => setTimeout(r, 500)),
     ]);
     if (!res.ok) {
@@ -73,102 +122,86 @@ export default function GetStartedPage() {
       setFormError(res.error);
       return;
     }
-    if (type === 'exhibitor') {
-      const ex = expos.find((x) => x.id === form.expoId) || expos[0];
-      submitExpoApplication({
-        companyName: form.organization, contactName: form.fullName, email: form.email,
-        category: form.category, expoId: ex.id, expoName: ex.title,
-        preferredBooth: 'A-102', boothSize: '6x3m Corner', notes: 'Submitted via Get Started onboarding.',
-      });
-    }
-    navigate(active.redirect, { replace: true });
+    const knownExpo = expos.find((x) => x.id === form.expoId);
+    submitExpoApplication({
+      companyName: form.organization.trim(),
+      contactName: form.fullName.trim(),
+      email: form.email.trim(),
+      website: form.website.trim(),
+      country: form.country.trim(),
+      city: form.city.trim(),
+      category: form.category === OTHER ? form.otherCategory.trim() : form.category,
+      expoId: knownExpo ? knownExpo.id : OTHER,
+      expoName: knownExpo ? knownExpo.title : form.otherExpo.trim(),
+      preferredBooth: knownExpo ? 'A-102' : '',
+      boothSize: '6x3m Corner',
+      documents: [doc.name],
+      notes: 'Submitted via Become an Exhibitor form.',
+    });
+    navigate('/dashboard/exhibitor', { replace: true });
   };
 
   return (
     <AuthStage
-      caption="Three roles. One pass."
-      visual={<PassCard name={form.fullName.trim()} email={form.email.trim()} role={type} company={type === 'exhibitor' ? form.organization.trim() : ''} />}
+      caption="Your booth starts here."
+      visual={<PassCard name={form.fullName.trim()} email={form.email.trim()} role="exhibitor" company={form.organization.trim()} />}
     >
-      <div className="auth-form">
-        <div className="gs-steps" aria-hidden="true">
-          <i className="on" />
-          <i className={step === 2 ? 'on' : ''} />
-        </div>
-        <div className="auth-eyebrow">Get started · step {step} of 2</div>
+      <form className="auth-form" onSubmit={submit} noValidate>
+        <div className="auth-eyebrow">Become an exhibitor</div>
+        <h1 className="auth-title">Create your <em>exhibitor</em> account</h1>
+        <p className="auth-lead">Tell us about your company. The organizer reviews your details before a booth is confirmed.</p>
 
-        {step === 1 ? (
-          <>
-            <h1 className="auth-title">Who are you <em>joining as?</em></h1>
-            <p className="auth-lead">Pick the role that fits. Your pass on the right updates as you choose.</p>
-            <div className="gs-types">
-              {TYPES.map((t) => {
-                const Icon = t.icon;
-                return (
-                  <button key={t.id} type="button" className={`gs-type ${type === t.id ? 'on' : ''}`} onClick={() => setType(t.id)}>
-                    <span className="ic"><Icon className="w-5 h-5" /></span>
-                    <span>
-                      <h3>{t.title}</h3>
-                      <p>{t.text}</p>
-                    </span>
-                    <span className="tick">{type === t.id && <Check className="w-3 h-3" />}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <button type="button" className="auth-btn" onClick={() => setStep(2)}>
-              Continue as {active.title} <ArrowRight className="arrow" />
-            </button>
-          </>
-        ) : (
-          <form onSubmit={submit} noValidate>
-            <h1 className="auth-title">Create your <em>{active.title.toLowerCase()}</em> account</h1>
-            <p className="auth-lead">A few details and you are in. It takes under a minute.</p>
-
-            {formError && (
-              <div className="auth-error" role="alert">
-                <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-                <span>{formError} {formError.includes('already exists') && <Link to="/signin" style={{ textDecoration: 'underline' }}>Sign in</Link>}</span>
-              </div>
-            )}
-
-            <Field label="Full name" value={form.fullName} onChange={set('fullName')} error={errors.fullName} autoComplete="name" />
-            <Field label="Email address" type="email" value={form.email} onChange={set('email')} error={errors.email} autoComplete="email" />
-
-            {type === 'exhibitor' && (
-              <>
-                <Field label="Company name" value={form.organization} onChange={set('organization')} error={errors.organization} />
-                <div className="gs-two">
-                  <Field as="select" label="Industry" value={form.category} onChange={set('category')}>
-                    {EXHIBITION_CATEGORIES.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
-                  </Field>
-                  <Field as="select" label="Target expo" value={form.expoId} onChange={set('expoId')}>
-                    {expos.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
-                  </Field>
-                </div>
-              </>
-            )}
-
-            <Field label="Password" type="password" value={form.password} onChange={set('password')} error={errors.password} autoComplete="new-password" />
-            {form.password && (
-              <div className="gs-strength" aria-live="polite">
-                {[1, 2, 3, 4].map((i) => <i key={i} style={{ background: i <= sc ? COLOR[sc] : undefined }} />)}
-                <span>{LABEL[sc]}</span>
-              </div>
-            )}
-            <Field label="Confirm password" type="password" value={form.confirm} onChange={set('confirm')} error={errors.confirm} autoComplete="new-password" />
-
-            <div style={{ height: '0.5rem' }} />
-            <button type="submit" className="auth-btn" disabled={loading}>
-              {loading ? <Loader2 className="animate-spin" /> : <>Create account <ArrowRight className="arrow" /></>}
-            </button>
-            <button type="button" className="auth-btn auth-btn-ghost" style={{ marginTop: '0.7rem', height: '3rem' }} onClick={() => setStep(1)}>
-              <ArrowLeft /> Change role
-            </button>
-          </form>
+        {formError && (
+          <div className="auth-error" role="alert">
+            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+            <span>{formError} {formError.includes('already exists') && <Link to="/signin" style={{ textDecoration: 'underline' }}>Sign in</Link>}</span>
+          </div>
         )}
 
+        <Field label="Full name" value={form.fullName} onChange={set('fullName')} error={errors.fullName} autoComplete="name" />
+        <Field label="Email address" type="email" value={form.email} onChange={set('email')} error={errors.email} autoComplete="email" />
+        <Field label="Company name" value={form.organization} onChange={set('organization')} error={errors.organization} autoComplete="organization" />
+        <Field label="Company website (optional)" value={form.website} onChange={set('website')} error={errors.website} autoComplete="url" />
+
+        <div className="gs-two">
+          <Field label="Country" value={form.country} onChange={set('country')} error={errors.country} autoComplete="country-name" />
+          <Field label="City" value={form.city} onChange={set('city')} error={errors.city} autoComplete="address-level2" />
+        </div>
+
+        <Field as="select" label="Industry" value={form.category} onChange={set('category')}>
+          {EXHIBITION_CATEGORIES.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+          <option value={OTHER}>Other</option>
+        </Field>
+        {form.category === OTHER && (
+          <Field label="Your industry" value={form.otherCategory} onChange={set('otherCategory')} error={errors.otherCategory} />
+        )}
+
+        <Field as="select" label="Target expo" value={form.expoId} onChange={set('expoId')}>
+          {expos.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+          <option value={OTHER}>Other</option>
+        </Field>
+        {form.expoId === OTHER && (
+          <Field label="Expo you want to join" value={form.otherExpo} onChange={set('otherExpo')} error={errors.otherExpo} />
+        )}
+
+        <FileField
+          label="Company registration document"
+          hint="PDF, JPG or PNG, up to 5 MB"
+          accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+          file={doc}
+          onChange={pickDoc}
+          error={errors.doc}
+        />
+
+        <PasswordFields form={form} set={set} errors={errors} />
+
+        <div style={{ height: '0.5rem' }} />
+        <button type="submit" className="auth-btn" disabled={loading}>
+          {loading ? <Loader2 className="animate-spin" /> : <>Create account <ArrowRight className="arrow" /></>}
+        </button>
+
         <p className="auth-foot">Already registered? <Link to="/signin">Sign in</Link></p>
-      </div>
+      </form>
     </AuthStage>
   );
 }

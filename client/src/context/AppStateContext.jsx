@@ -9,9 +9,30 @@ import {
   INITIAL_SUPPORT_TICKETS,
   INITIAL_USERS,
 } from '../data/mockData';
+import { DEFAULT_SEATS, WALLET_START, clampSeats, getPrice, isValidSeats } from '../config/seats';
 
 const AUTH_STORAGE_KEY = 'eventsphere_auth_user';
 const BOOKMARKS_STORAGE_KEY = 'eventsphere_bookmarks';
+const EXPO_BOOKMARKS_KEY = 'eventsphere_expo_bookmarks';
+const REGISTRATIONS_KEY = 'eventsphere_registrations'; // { email: { expoId: paidAmount } }
+const WALLETS_KEY = 'eventsphere_wallets'; // { email: balance }
+
+function readJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 
 // ---------------------------------------------------------------------------
@@ -90,7 +111,9 @@ export function AppStateProvider({ children }) {
   const [users, setUsers] = useState(INITIAL_USERS);
   const [tickets, setTickets] = useState(INITIAL_SUPPORT_TICKETS);
 
-  const [registeredExpoIds, setRegisteredExpoIds] = useState(['expo-1']);
+  const [registrations, setRegistrations] = useState(() => readJson(REGISTRATIONS_KEY, {}));
+  const [wallets, setWallets] = useState(() => readJson(WALLETS_KEY, {}));
+  const [bookmarkedExpoIds, setBookmarkedExpoIds] = useState(() => readJson(EXPO_BOOKMARKS_KEY, []));
   const [registeredSessionIds, setRegisteredSessionIds] = useState(['ses-1']);
   const [bookmarkedSessionIds, setBookmarkedSessionIds] = useState(() => {
     try {
@@ -154,6 +177,21 @@ export function AppStateProvider({ children }) {
       // Ignore
     }
   }, [bookmarkedSessionIds]);
+
+  useEffect(() => writeJson(REGISTRATIONS_KEY, registrations), [registrations]);
+  useEffect(() => writeJson(WALLETS_KEY, wallets), [wallets]);
+  useEffect(() => writeJson(EXPO_BOOKMARKS_KEY, bookmarkedExpoIds), [bookmarkedExpoIds]);
+
+  const userKey = user ? norm(user.email) : null;
+  const myRegistrations = (userKey && registrations[userKey]) || {};
+  const registeredExpoIds = Object.keys(myRegistrations);
+  const walletBalance = userKey ? wallets[userKey] ?? WALLET_START : 0;
+
+  // Seats left = total - pehle se booked - is browser ke registrations
+  const getSeatsLeft = (expo) => {
+    const newOnes = Object.values(registrations).filter((r) => expo.id in r).length;
+    return Math.max(0, expo.seatsTotal - expo.seatsBooked - newOnes);
+  };
 
   const addNotification = (title, detail, role = 'all') => {
     setNotifications((prev) => [
@@ -241,6 +279,17 @@ export function AppStateProvider({ children }) {
     list[idx] = next;
     writeAccounts(list);
     const profile = publicProfile(next);
+    const oldKey = norm(user.email);
+    const newKey = norm(profile.email);
+    if (oldKey !== newKey) {
+      const move = (prev) => {
+        if (!(oldKey in prev)) return prev;
+        const { [oldKey]: value, ...rest } = prev;
+        return { ...rest, [newKey]: value };
+      };
+      setRegistrations(move);
+      setWallets(move);
+    }
     setUser(profile);
     setUsers((prev) =>
       prev.map((u) => (norm(u.email) === norm(user.email) ? { ...u, name: profile.name, email: profile.email } : u))
@@ -272,16 +321,39 @@ export function AppStateProvider({ children }) {
     setUser(null);
   };
 
-  const toggleExpoRegistration = (expoId) => {
-    setRegisteredExpoIds((prev) => {
-      const exists = prev.includes(expoId);
-      const next = exists ? prev.filter((id) => id !== expoId) : [...prev, expoId];
-      if (!exists) {
-        const expo = expos.find((e) => e.id === expoId);
-        addNotification('Expo Registration Confirmed', `Pass issued for ${expo?.title || 'Expo'}.`);
-      }
-      return next;
+  const registerForExpo = (expoId) => {
+    const expo = expos.find((e) => e.id === expoId);
+    if (!userKey) return { ok: false, error: 'Please sign in to register.' };
+    if (!expo) return { ok: false, error: 'Event not found.' };
+    if (expoId in myRegistrations) return { ok: false, error: 'You are already registered.' };
+    if (getSeatsLeft(expo) <= 0) return { ok: false, error: 'This event is sold out.' };
+    const price = getPrice(expo);
+    if (price > walletBalance) {
+      return { ok: false, error: `Not enough balance. You need $${price}, wallet has $${walletBalance}.` };
+    }
+    setRegistrations((prev) => ({ ...prev, [userKey]: { ...prev[userKey], [expoId]: price } }));
+    if (price > 0) setWallets((prev) => ({ ...prev, [userKey]: walletBalance - price }));
+    addNotification(
+      'Expo Registration Confirmed',
+      price > 0 ? `$${price} paid. Pass issued for ${expo.title}.` : `Free pass issued for ${expo.title}.`
+    );
+    return { ok: true };
+  };
+
+  const cancelRegistration = (expoId) => {
+    if (!userKey || !(expoId in myRegistrations)) return;
+    const refund = myRegistrations[expoId];
+    setRegistrations((prev) => {
+      const mine = { ...prev[userKey] };
+      delete mine[expoId];
+      return { ...prev, [userKey]: mine };
     });
+    if (refund > 0) setWallets((prev) => ({ ...prev, [userKey]: walletBalance + refund }));
+    addNotification('Registration Cancelled', refund > 0 ? `$${refund} refunded to your wallet.` : 'Your pass was cancelled.');
+  };
+
+  const toggleBookmarkExpo = (expoId) => {
+    setBookmarkedExpoIds((prev) => (prev.includes(expoId) ? prev.filter((id) => id !== expoId) : [...prev, expoId]));
   };
 
   const toggleSessionRegistration = (sessionId) => {
@@ -315,15 +387,18 @@ export function AppStateProvider({ children }) {
   };
 
   const submitExpoApplication = (payload) => {
+    if (!isValidSeats(payload.seats)) return { ok: false, error: 'Seats must be between 1 and 1000.' };
     const newApp = {
       id: `app-${Date.now()}`,
       submittedAt: new Date().toISOString().slice(0, 10),
       status: 'Pending',
       documents: ['Company_Profile_2026.pdf'],
       ...payload,
+      seats: Number(payload.seats),
     };
     setApplications((prev) => [newApp, ...prev]);
     addNotification('Application Submitted', `Applied for ${payload.expoName}.`, 'admin');
+    return { ok: true };
   };
 
   const sendExhibitorMessage = (channel, text) => {
@@ -344,19 +419,24 @@ export function AppStateProvider({ children }) {
   const createExpo = (expoData) => {
     const created = {
       id: `expo-${Date.now()}`,
-      attendeesCount: '0+',
+      seatsBooked: 0,
       exhibitorsCount: 0,
       boothsTotal: Number(expoData.boothsTotal) || 80,
       boothsBooked: 0,
       highlights: ['Keynote Stage', 'Exhibitor Pavilion'],
       ...expoData,
+      seatsTotal: clampSeats(expoData.seatsTotal ?? DEFAULT_SEATS),
     };
     setExpos((prev) => [created, ...prev]);
     addNotification('Expo Created', `${created.title} published to public directory.`, 'admin');
   };
 
   const updateExpo = (id, updates) => {
-    setExpos((prev) => prev.map((e) => (e.id === id ? { ...e, ...updates } : e)));
+    setExpos((prev) =>
+      prev.map((e) =>
+        e.id === id ? { ...e, ...updates, seatsTotal: clampSeats(updates.seatsTotal ?? e.seatsTotal) } : e
+      )
+    );
   };
 
   const deleteExpo = (id) => {
@@ -373,6 +453,12 @@ export function AppStateProvider({ children }) {
     );
     const targetApp = applications.find((a) => a.id === appId);
     const boothToUse = assignBoothId || targetApp?.preferredBooth;
+    // Approve hone par application ki seats event ki total seats ban jati hain
+    if (decision === 'Approved' && targetApp?.seats) {
+      setExpos((prev) =>
+        prev.map((e) => (e.id === targetApp.expoId ? { ...e, seatsTotal: clampSeats(targetApp.seats) } : e))
+      );
+    }
     if (decision === 'Approved' && boothToUse) {
       setBooths((prev) =>
         prev.map((b) =>
@@ -457,7 +543,12 @@ export function AppStateProvider({ children }) {
         addNotification,
         markAllNotificationsRead,
         registeredExpoIds,
-        toggleExpoRegistration,
+        registerForExpo,
+        cancelRegistration,
+        getSeatsLeft,
+        walletBalance,
+        bookmarkedExpoIds,
+        toggleBookmarkExpo,
         registeredSessionIds,
         toggleSessionRegistration,
         bookmarkedSessionIds,

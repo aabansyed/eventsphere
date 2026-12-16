@@ -59,7 +59,7 @@ export default function NotificationCenter() {
         onClick={() => (open ? close() : setOpen(true))}
         aria-label="Notifications"
         aria-expanded={open}
-        className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-white/85 transition hover:bg-white/[0.09]"
+        className="relative flex h-9 w-9 shrink-0 sm:h-10 sm:w-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-white/85 transition hover:bg-white/[0.09]"
       >
         <Bell className="h-[16px] w-[16px]" />
         <AnimatePresence>
@@ -84,8 +84,8 @@ export default function NotificationCenter() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.97 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className={`absolute right-0 z-50 mt-3 w-[min(92vw,390px)] origin-top-right overflow-hidden rounded-2xl border shadow-[0_24px_70px_rgba(0,0,0,0.6)] backdrop-blur-2xl ${
-              isLuxe ? 'border-white/10 bg-[#141414]/95' : 'border-[#477BFF]/25 bg-[#0F1A2E]/95'
+            className={`fixed inset-x-3 top-[76px] z-50 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-3 sm:w-[390px] origin-top-right overflow-hidden rounded-2xl border shadow-[0_24px_70px_rgba(0,0,0,0.6)] backdrop-blur-2xl ${
+              isLuxe ? 'border-white/10 bg-[#141414] sm:bg-[#141414]/95' : 'border-[#477BFF]/25 bg-[#0F1A2E] sm:bg-[#0F1A2E]/95'
             }`}
           >
             {/* Header */}

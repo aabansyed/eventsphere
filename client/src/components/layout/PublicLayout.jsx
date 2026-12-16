@@ -10,7 +10,7 @@ import NotificationCenter from './NotificationCenter';
 import ProfileMenu from './ProfileMenu';
 import SearchPalette from './SearchPalette';
 import SlantedNav from './SlantedNav';
-import { ThemeIconButton, ThemeSwitcherBar } from '../common/ThemeToggle';
+import { ThemeIconButton } from '../common/ThemeToggle';
 import ScrollProgress from '../motion/ScrollProgress';
 import SmoothScroll from '../motion/SmoothScroll';
 
@@ -228,11 +228,6 @@ export default function PublicLayout({ children, overlayHeader = false, hideFoot
       >
         {children}
       </motion.main>
-
-      {/* Persistent Bottom-Right Theme Switcher Pill */}
-      <div className="fixed bottom-5 right-5 z-40">
-        <ThemeSwitcherBar />
-      </div>
 
       {!hideFooter && <Footer />}
 

@@ -33,6 +33,7 @@ import PerformanceAreaChart from '../../components/dashboard/PerformanceAreaChar
 import InteractiveFloorPlan from '../../components/floorplan/InteractiveFloorPlan';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import AdminHome from '../../components/portal/AdminHome';
+import { DEFAULT_SEATS, MAX_SEATS } from '../../config/seats';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import { ANALYTICS_DATA, EXHIBITION_CATEGORIES } from '../../data/mockData';
@@ -85,9 +86,9 @@ export default function AdminDashboard() {
     date: 'Mar 14–16, 2027',
     venue: 'Dubai World Trade Centre',
     city: 'Dubai, UAE',
-    status: 'Upcoming',
     ticketPrice: '$149 Trade Pass',
     boothsTotal: 140,
+    seatsTotal: DEFAULT_SEATS,
     image: '/images/expo-summit-hall.jpg',
     description: '',
   });
@@ -127,9 +128,9 @@ export default function AdminDashboard() {
       date: 'Mar 14–16, 2027',
       venue: 'Dubai World Trade Centre',
       city: 'Dubai, UAE',
-      status: 'Upcoming',
       ticketPrice: '$149 Trade Pass',
       boothsTotal: 140,
+      seatsTotal: DEFAULT_SEATS,
       image: '/images/expo-summit-hall.jpg',
       description: '',
     });
@@ -144,9 +145,9 @@ export default function AdminDashboard() {
       date: expo.date,
       venue: expo.venue,
       city: expo.city,
-      status: expo.status,
       ticketPrice: expo.ticketPrice,
       boothsTotal: expo.boothsTotal,
+      seatsTotal: expo.seatsTotal,
       image: expo.image || '/images/expo-summit-hall.jpg',
       description: expo.description,
     });
@@ -269,6 +270,17 @@ export default function AdminDashboard() {
                 <option value="/images/expo-global-skyline.jpg">Global Skyline Photo</option>
               </select>
             </div>
+            <input
+              type="number"
+              required
+              min={1}
+              max={MAX_SEATS}
+              value={expoForm.seatsTotal}
+              onChange={(e) => setExpoForm({ ...expoForm, seatsTotal: e.target.value })}
+              placeholder={`Seats (max ${MAX_SEATS})`}
+              aria-label="Seats"
+              className={`w-full px-3.5 py-2 rounded-xl text-xs border ${theme.inputClass}`}
+            />
             <textarea
               rows={3}
               value={expoForm.description}
@@ -299,7 +311,6 @@ export default function AdminDashboard() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="font-bold text-white text-sm truncate">{ex.title}</span>
-                    <StatusBadge status={ex.status} />
                   </div>
                   <div className="text-xs text-zinc-400">
                     {ex.date} • {ex.venue} • {ex.city}
@@ -445,7 +456,7 @@ export default function AdminDashboard() {
                       <div className="text-zinc-400">{app.contactName} • {app.category}</div>
                     </td>
                     <td className="py-3.5 pr-3 text-zinc-300">{app.expoName}</td>
-                    <td className="py-3.5 pr-3 text-white">{app.preferredBooth} ({app.boothSize})</td>
+                    <td className="py-3.5 pr-3 text-white">{app.preferredBooth} ({app.boothSize}){app.seats ? ` • ${app.seats} seats` : ''}</td>
                     <td className="py-3.5 pr-3"><StatusBadge status={app.status} /></td>
                     <td className="py-3.5 text-right space-x-2">
                       <button

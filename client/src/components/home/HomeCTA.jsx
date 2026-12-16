@@ -8,15 +8,13 @@ import Parallax from '../motion/Parallax';
 import Reveal from '../motion/Reveal';
 import ScrollWords from '../motion/ScrollWords';
 import HomeFAQ from './HomeFAQ';
-import HomePricing from './HomePricing';
 import HomeTestimonials from './HomeTestimonials';
 
-/** Home ka aakhri hissa: booth packages, testimonials, FAQ, phir bara call-to-action. */
+/** Home ka aakhri hissa: testimonials, FAQ, phir bara call-to-action. */
 export default function HomeCTA() {
   const { theme } = useTheme();
   return (
     <>
-      <HomePricing />
       <HomeTestimonials />
       <HomeFAQ />
 

@@ -8,7 +8,7 @@ import { useTheme } from '../../context/ThemeContext';
 const PAGES = [
   { label: 'Home', hint: 'Page', to: '/' },
   { label: 'Events & expos', hint: 'Page', to: '/events' },
-  { label: 'Interactive floor plan', hint: 'Events', to: '/events#floor-plan' },
+  { label: 'Interactive floor plan', hint: 'Features', to: '/features/live-booth-mapping' },
   { label: 'Schedule & workshops', hint: 'Events', to: '/events#schedule' },
   { label: 'About EventSphere', hint: 'Page', to: '/about' },
   { label: 'Virtual venue tour', hint: 'Page', to: '/tour' },

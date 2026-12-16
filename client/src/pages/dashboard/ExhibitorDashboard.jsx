@@ -27,6 +27,7 @@ import PerformanceAreaChart from '../../components/dashboard/PerformanceAreaChar
 import InteractiveFloorPlan from '../../components/floorplan/InteractiveFloorPlan';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import ExhibitorHome from '../../components/portal/ExhibitorHome';
+import { MAX_SEATS } from '../../config/seats';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import { EXHIBITION_CATEGORIES } from '../../data/mockData';
@@ -69,8 +70,10 @@ export default function ExhibitorDashboard() {
     expoId: expos[0]?.id || 'expo-1',
     preferredBooth: 'A-102',
     boothSize: '6x3m Corner',
+    seats: '',
     notes: '',
   });
+  const [seatsError, setSeatsError] = useState('');
   const [activeChannel, setActiveChannel] = useState('Organizer Desk');
   const [msgText, setMsgText] = useState('');
 
@@ -116,7 +119,8 @@ export default function ExhibitorDashboard() {
   const handleApplyExpo = (e) => {
     e.preventDefault();
     const targetExpo = expos.find((ex) => ex.id === appForm.expoId) || expos[0];
-    submitExpoApplication({
+    const result = submitExpoApplication({
+      seats: Number(appForm.seats),
       companyName: exhibitorProfile.companyName,
       contactName: exhibitorProfile.staff[0]?.name || 'Booth Lead',
       email: 'expo@vanguard-robotics.example.com',
@@ -127,7 +131,8 @@ export default function ExhibitorDashboard() {
       boothSize: appForm.boothSize,
       notes: appForm.notes || 'Submitted from Exhibitor Portal.',
     });
-    setAppForm((prev) => ({ ...prev, notes: '' }));
+    setSeatsError(result.ok ? '' : result.error);
+    if (result.ok) setAppForm((prev) => ({ ...prev, seats: '', notes: '' }));
   };
 
   const handleAddStaff = (e) => {
@@ -338,6 +343,26 @@ export default function ExhibitorDashboard() {
                 <option>6x6m Island</option>
               </select>
             </div>
+            <div>
+              <input
+                type="number"
+                required
+                min={1}
+                max={MAX_SEATS}
+                step={1}
+                value={appForm.seats}
+                onChange={(e) => {
+                  setAppForm({ ...appForm, seats: e.target.value });
+                  setSeatsError('');
+                }}
+                placeholder={`Seats (max ${MAX_SEATS})`}
+                aria-label="Seats"
+                className={`w-full px-3.5 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}
+              />
+              <p className={`mt-1 text-xs ${Number(appForm.seats) > MAX_SEATS || seatsError ? 'text-rose-300' : 'text-zinc-500'}`}>
+                {seatsError || `One room can hold at most ${MAX_SEATS} seats.`}
+              </p>
+            </div>
             <textarea
               rows={3}
               value={appForm.notes}
@@ -358,6 +383,7 @@ export default function ExhibitorDashboard() {
                   <tr>
                     <th className="pb-2.5">Exhibition</th>
                     <th className="pb-2.5">Booth</th>
+                    <th className="pb-2.5">Seats</th>
                     <th className="pb-2.5">Submitted</th>
                     <th className="pb-2.5">Status</th>
                   </tr>
@@ -367,6 +393,7 @@ export default function ExhibitorDashboard() {
                     <tr key={app.id}>
                       <td className="py-3 pr-3 font-medium text-white">{app.expoName}</td>
                       <td className="py-3 pr-3 text-zinc-300">{app.preferredBooth}</td>
+                      <td className="py-3 pr-3 text-zinc-300">{app.seats ?? '—'}</td>
                       <td className="py-3 pr-3 text-zinc-400">{app.submittedAt}</td>
                       <td className="py-3"><StatusBadge status={app.status} /></td>
                     </tr>

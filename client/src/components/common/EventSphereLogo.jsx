@@ -7,14 +7,14 @@ export default function EventSphereLogo({ to = '/' }) {
   const gradId = isLuxe ? 'es-brand-luxe' : 'es-brand-noir';
 
   return (
-    <Link to={to} className="inline-flex items-center gap-2.5 group select-none shrink-0">
+    <Link to={to} className="inline-flex items-center gap-2 sm:gap-2.5 group select-none shrink-0">
       <svg
         width="32"
         height="34"
         viewBox="0 0 36 38"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="transition-transform duration-300 group-hover:scale-105"
+        className="h-[30px] w-[28px] sm:h-[34px] sm:w-[32px] transition-transform duration-300 group-hover:scale-105"
       >
         <defs>
           <linearGradient id={gradId} x1="4" y1="2" x2="32" y2="36" gradientUnits="userSpaceOnUse">
@@ -54,7 +54,7 @@ export default function EventSphereLogo({ to = '/' }) {
           strokeLinecap="round"
         />
       </svg>
-      <span className="text-[20px] tracking-[-0.02em] leading-none">
+      <span className="max-[299px]:hidden max-[359px]:text-[15px] text-[17px] sm:text-[20px] tracking-[-0.02em] leading-none">
         <span className="font-bold text-white">Event</span>
         <span className={`font-medium transition-colors duration-300 ${theme.sphereWordClass}`}>
           Sphere

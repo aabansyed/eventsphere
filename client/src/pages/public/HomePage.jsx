@@ -1,8 +1,7 @@
-import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
-import { ArrowDown, ArrowRight, Calendar, Globe, Play, Sparkles, TrendingUp, Users, X, Zap } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
+import { ArrowDown, ArrowRight, Calendar, Globe, Play, Users, Zap } from 'lucide-react';
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { ExpoHallIllustration } from '../../components/common/ExhibitionVisuals';
 import MidnightLuxeBackdrop from '../../components/hero/MidnightLuxeBackdrop';
 import NoirModernBackdrop from '../../components/hero/NoirModernBackdrop';
 import HomeAbout from '../../components/home/HomeAbout';
@@ -25,8 +24,6 @@ import { EXHIBITION_CATEGORIES } from '../../data/mockData';
 
 export default function HomePage() {
   const { theme, themeId } = useTheme();
-  const [demoOpen, setDemoOpen] = useState(false);
-
   const isLuxe = themeId === 'midnightLuxe';
 
   // Hero scroll parallax: neeche scroll karne par hero dheere se door/fade hota hai
@@ -81,7 +78,7 @@ export default function HomePage() {
             </Reveal>
 
             {/* Primary & Secondary CTAs (Explore Expos + Become an Exhibitor + Watch Demo) */}
-            <Reveal delay={0.85} y={18} className="mb-6">
+            <Reveal delay={0.85} y={18} className="mb-12">
               <div className="flex flex-wrap items-center gap-3.5">
                 <Magnetic>
                   <Link
@@ -103,28 +100,17 @@ export default function HomePage() {
                 </Magnetic>
 
                 <Magnetic>
-                  <button
-                    type="button"
-                    onClick={() => setDemoOpen(true)}
-                    className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full text-[14.5px] font-medium text-white/90 border border-white/15 bg-white/[0.03] hover:bg-white/[0.08] transition cursor-pointer"
+                  <Link
+                    to="/tour"
+                    className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full text-[14.5px] font-medium text-white/90 border border-white/15 bg-white/[0.03] hover:bg-white/[0.08] transition"
                   >
                     <span className="w-5 h-5 rounded-full border border-white/40 flex items-center justify-center">
                       <Play className="w-2.5 h-2.5 fill-current ml-0.5" />
                     </span>
                     <span>Watch Demo</span>
-                  </button>
+                  </Link>
                 </Magnetic>
               </div>
-            </Reveal>
-
-            <Reveal delay={0.95} y={10} className="mb-12">
-              <Link
-                to="/tour"
-                className="group inline-flex items-center gap-2 text-sm text-white/65 transition hover:text-white"
-              >
-                <span className="underline-offset-4 group-hover:underline">Take a virtual tour of the venue</span>
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-              </Link>
             </Reveal>
 
             {/* Key Platform Metrics */}
@@ -158,40 +144,8 @@ export default function HomePage() {
             </Reveal>
           </motion.div>
 
-          {/* Right Hero Column — Theme-Specific Cards */}
-          {isLuxe ? (
-            <div className="w-full max-w-[310px] space-y-3.5 lg:self-center lg:mt-16">
-              {[
-                { title: 'Connect with Industry Leaders', icon: Users, to: '/exhibitors' },
-                { title: 'Discover Global Expos', icon: Calendar, to: '/events' },
-                { title: 'Reserve Pavilion Booths', icon: TrendingUp, to: '/events#floor-plan' },
-              ].map((card, i) => {
-                const Icon = card.icon;
-                return (
-                  <Reveal key={card.title} x={50} y={0} delay={0.7 + i * 0.15}>
-                  <Float delay={i * 0.6} distance={6} duration={4.5 + i * 0.5}>
-                  <Link
-                    to={card.to}
-                    className={`w-full group rounded-2xl px-4 py-4 backdrop-blur-xl transition-all duration-300 flex items-center justify-between gap-3 hover:-translate-y-0.5 ${theme.cardClass}`}
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <div
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${theme.iconBoxClass}`}
-                      >
-                        <Icon className="w-[18px] h-[18px]" />
-                      </div>
-                      <span className="text-[13.5px] font-medium text-[#F5E6C8] leading-snug">
-                        {card.title}
-                      </span>
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-[#9CA3AF] group-hover:text-[#D4AF37] group-hover:translate-x-0.5 transition-all shrink-0" />
-                  </Link>
-                  </Float>
-                  </Reveal>
-                );
-              })}
-            </div>
-          ) : (
+          {/* Right Hero Column (Noir Modern only) */}
+          {!isLuxe && (
             <Reveal x={50} y={0} delay={0.8} className="w-full max-w-[315px] lg:self-end lg:mb-6">
             <Float distance={8} duration={5}>
               <div className={`rounded-2xl p-5 backdrop-blur-xl ${theme.cardClass}`}>
@@ -267,50 +221,6 @@ export default function HomePage() {
       <HomeFeatures />
       <HomeAbout />
       <HomeCTA />
-
-      {/* Watch Demo Modal */}
-      <AnimatePresence>
-      {demoOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.92, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            className={`relative w-full max-w-2xl rounded-2xl border p-6 shadow-2xl ${theme.cardClass}`}
-          >
-            <button
-              type="button"
-              onClick={() => setDemoOpen(false)}
-              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            <h3 className="text-xl font-bold text-white mb-1">
-              EventSphere Platform Walkthrough
-            </h3>
-            <p className={`text-sm mb-5 ${theme.textMutedClass}`}>
-              Preview attendee expo registration, interactive booth selection, and organizer controls.
-            </p>
-            <ExpoHallIllustration variant={2} className="w-full h-64 mb-5" />
-            <div className="flex flex-wrap justify-end gap-3">
-              <Link
-                to="/events"
-                onClick={() => setDemoOpen(false)}
-                className={`px-5 py-2.5 rounded-full text-sm ${theme.primaryBtnClass}`}
-              >
-                Open Events & Floor Plan
-              </Link>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-      </AnimatePresence>
     </PublicLayout>
   );
 }

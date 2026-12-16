@@ -150,3 +150,11 @@
 .acct-tabs button.on { color: var(--a-btn-ink); }
 .acct-pill { position: absolute; top: 0.3rem; bottom: 0.3rem; border-radius: 10px; background: var(--a-btn); z-index: 0; }
 .acct-body { padding: 1.5rem 1.6rem 1.7rem; }
+.af-file { position: relative; display: flex; align-items: center; gap: 0.85rem; padding: 0.9rem 1rem; border-radius: 14px; border: 1px dashed rgba(255, 255, 255, 0.26); background: var(--a-field); color: #fff; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.af-file:hover, .af-file:focus-within { border-color: var(--a-accent); background: rgba(255, 255, 255, 0.055); }
+.af-file.has-error { border-color: #fb7185; }
+.af-file input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.af-file svg { width: 20px; height: 20px; color: var(--a-accent); flex: none; }
+.af-file b { display: block; font-size: 14px; font-weight: 600; }
+.af-file small { display: block; margin-top: 0.15rem; font-size: 12px; color: var(--a-soft); word-break: break-all; }
+a.gs-type { text-decoration: none; }

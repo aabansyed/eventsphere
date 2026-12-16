@@ -1,6 +1,4 @@
-import { motion, useScroll, useTransform } from 'framer-motion';
-import { ArrowRight, Building2, Users } from 'lucide-react';
-import { useRef } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { HOME_IMAGES } from '../../config/homeImages';
 import { useTheme } from '../../context/ThemeContext';
@@ -17,17 +15,8 @@ const STATS = [
   { value: '99.9%', label: 'Platform uptime' },
 ];
 
-const AUDIENCES = [
-  { icon: Users, title: 'For Attendees', desc: 'Discover expos, register in seconds and plan a personal schedule.' },
-  { icon: Building2, title: 'For Exhibitors', desc: 'Reserve a booth, submit documents and meet qualified buyers.' },
-  { icon: Users, title: 'For Organizers', desc: 'Approve applications, build agendas and watch live analytics.' },
-];
-
 export default function HomeAbout() {
   const { theme } = useTheme();
-  const lineRef = useRef(null);
-  const { scrollYProgress } = useScroll({ target: lineRef, offset: ['start 0.85', 'end 0.6'] });
-  const lineScale = useTransform(scrollYProgress, [0, 1], [0, 1]);
 
   return (
     <section className={`border-t border-white/10 px-6 py-28 lg:px-12 ${theme.surfaceClass}`}>
@@ -77,30 +66,6 @@ export default function HomeAbout() {
               </Magnetic>
             </Reveal>
           </div>
-        </div>
-
-        {/* Audiences with a line that draws itself on scroll */}
-        <div ref={lineRef} className="relative mt-24 grid gap-6 pt-10 md:grid-cols-3">
-          <div className="absolute inset-x-0 top-0 hidden h-[2px] bg-white/10 md:block">
-            <motion.div
-              style={{ scaleX: lineScale }}
-              className="h-full origin-left bg-gradient-to-r from-[#D4AF37] to-[#42D6C5]"
-            />
-          </div>
-          {AUDIENCES.map((a, i) => {
-            const Icon = a.icon;
-            return (
-              <Reveal key={a.title} delay={i * 0.14}>
-                <div className={`h-full rounded-2xl border p-6 ${theme.cardClass}`}>
-                  <span className={`mb-4 flex h-11 w-11 items-center justify-center rounded-xl border ${theme.iconBoxClass}`}>
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <h3 className="mb-2 text-lg font-bold text-white">{a.title}</h3>
-                  <p className={`text-sm leading-relaxed ${theme.textMutedClass}`}>{a.desc}</p>
-                </div>
-              </Reveal>
-            );
-          })}
         </div>
       </div>
     </section>

@@ -1,8 +1,7 @@
-import { ArrowRight, Bookmark, CheckCircle2, Search } from 'lucide-react';
+import { ArrowRight, Bookmark, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ExpoHallIllustration } from '../../components/common/ExhibitionVisuals';
-import InteractiveFloorPlan from '../../components/floorplan/InteractiveFloorPlan';
 import PublicLayout from '../../components/layout/PublicLayout';
 import Reveal from '../../components/motion/Reveal';
 import TiltCard from '../../components/motion/TiltCard';
@@ -18,8 +17,9 @@ export default function EventsPage() {
     expos,
     sessions,
     exhibitors,
-    registeredExpoIds,
-    toggleExpoRegistration,
+    getSeatsLeft,
+    bookmarkedExpoIds,
+    toggleBookmarkExpo,
     registeredSessionIds,
     toggleSessionRegistration,
     bookmarkedSessionIds,
@@ -27,28 +27,23 @@ export default function EventsPage() {
   } = useAppState();
 
   const location = useLocation();
-  const navigate = useNavigate();
 
-  const [tab, setTab] = useState('expos');
+  const [tab, setTab] = useState('all');
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
   const [sessionFilter, setSessionFilter] = useState('All');
 
   useEffect(() => {
-    if (location.hash === '#floor-plan') setTab('floor-plan');
-    else if (location.hash === '#schedule') setTab('schedule');
+    if (location.hash === '#schedule') setTab('schedule');
   }, [location.hash]);
 
   const filteredExpos = useMemo(() => {
-    return expos.filter((e) => {
-      const matchQuery =
+    return expos.filter(
+      (e) =>
         e.title.toLowerCase().includes(search.toLowerCase()) ||
         e.city.toLowerCase().includes(search.toLowerCase()) ||
-        e.category.toLowerCase().includes(search.toLowerCase());
-      const matchStatus = statusFilter === 'All' || e.status === statusFilter;
-      return matchQuery && matchStatus;
-    });
-  }, [expos, search, statusFilter]);
+        e.category.toLowerCase().includes(search.toLowerCase())
+    );
+  }, [expos, search]);
 
   const filteredSessions = useMemo(() => {
     return sessions.filter((s) => {
@@ -56,13 +51,15 @@ export default function EventsPage() {
         s.title.toLowerCase().includes(search.toLowerCase()) ||
         s.speaker.toLowerCase().includes(search.toLowerCase()) ||
         s.topic.toLowerCase().includes(search.toLowerCase());
+      // Type filters sirf Schedule tab par lagte hain, "All" tab par sab sessions dikhte hain
       const matchType =
+        tab !== 'schedule' ||
         sessionFilter === 'All' ||
         (sessionFilter === 'Bookmarked' && bookmarkedSessionIds.includes(s.id)) ||
         s.type === sessionFilter;
       return matchQuery && matchType;
     });
-  }, [sessions, search, sessionFilter, bookmarkedSessionIds]);
+  }, [sessions, search, sessionFilter, bookmarkedSessionIds, tab]);
 
   return (
     <PublicLayout>
@@ -72,7 +69,7 @@ export default function EventsPage() {
         eyebrow="Expos & Schedules"
         title="Find your next"
         accent="trade show."
-        description="Register for international expos, reserve keynote and workshop seats, and walk the live floor plan before you travel."
+        description="Register for international expos, and reserve keynote and workshop seats before you travel."
         image={PAGE_IMAGES.events}
         meta={[
           { value: String(expos.length), label: 'Flagship expos' },
@@ -101,20 +98,12 @@ export default function EventsPage() {
             value={tab}
             onChange={setTab}
             tabs={[
+              { id: 'all', label: 'All', count: expos.length + sessions.length },
               { id: 'expos', label: 'Expos', count: expos.length },
               { id: 'schedule', label: 'Schedule & Workshops', count: sessions.length },
-              { id: 'floor-plan', label: 'Floor Plan' },
             ]}
           />
           <div className="pb-4">
-            {tab === 'expos' && (
-              <TextFilters
-                label="Filter expos"
-                options={['All', 'Featured', 'Live', 'Upcoming']}
-                value={statusFilter}
-                onChange={setStatusFilter}
-              />
-            )}
             {tab === 'schedule' && (
               <TextFilters
                 label="Filter sessions"
@@ -126,11 +115,12 @@ export default function EventsPage() {
           </div>
         </div>
 
-        {/* TAB 1: EXPOS */}
-        {tab === 'expos' && (
+        {/* EXPOS (All + Expos tab) */}
+        {(tab === 'all' || tab === 'expos') && (
           <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2">
             {filteredExpos.map((expo, idx) => {
-              const isRegistered = registeredExpoIds.includes(expo.id);
+              const isSaved = bookmarkedExpoIds.includes(expo.id);
+              const seatsLeft = getSeatsLeft(expo);
               return (
                 <Reveal key={expo.id} delay={(idx % 2) * 0.12} className="h-full">
                   <TiltCard className="h-full" max={3}>
@@ -140,9 +130,17 @@ export default function EventsPage() {
                     >
                       <div className="relative overflow-hidden">
                         <ExpoHallIllustration src={expo.image} alt={expo.title} variant={idx} className="h-64 w-full" />
-                        <span className="absolute left-4 top-4 bg-black/65 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-white backdrop-blur">
-                          {expo.status}
-                        </span>
+                        <button
+                          type="button"
+                          onClick={() => toggleBookmarkExpo(expo.id)}
+                          aria-label={isSaved ? 'Remove bookmark' : 'Bookmark event'}
+                          aria-pressed={isSaved}
+                          className={`absolute right-4 top-4 z-10 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border backdrop-blur transition ${
+                            isSaved ? theme.sidebarActiveClass : 'border-white/20 bg-black/60 text-white hover:bg-black/80'
+                          }`}
+                        >
+                          <Bookmark className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />
+                        </button>
                       </div>
 
                       <div className="flex flex-1 flex-col p-7">
@@ -158,7 +156,7 @@ export default function EventsPage() {
                           {[
                             ['Date', expo.date],
                             ['City', expo.city],
-                            ['Delegates', expo.attendeesCount],
+                            ['Seats', expo.seatsTotal],
                             ['Pass', expo.ticketPrice],
                           ].map(([k, v]) => (
                             <div key={k} className="border-b border-white/10 py-3 pr-3">
@@ -168,27 +166,21 @@ export default function EventsPage() {
                           ))}
                         </dl>
 
-                        <div className="mt-auto flex flex-wrap items-center justify-between gap-4 pt-7">
+                        <div className="flex items-center justify-between border-b border-white/10 py-3">
+                          <span className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">Seats left</span>
+                          <span className={`text-sm font-semibold ${seatsLeft === 0 ? 'text-rose-300' : theme.accentTextClass}`}>
+                            {seatsLeft === 0 ? 'Sold out' : `${seatsLeft} of ${expo.seatsTotal}`}
+                          </span>
+                        </div>
+
+                        <div className="mt-auto pt-7">
                           <Link
                             to={`/events/${expo.id}`}
-                            className="group inline-flex items-center gap-2 text-sm font-medium text-white"
+                            className={`group inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-xs font-semibold transition ${theme.primaryBtnClass}`}
                           >
-                            <span className="underline-offset-4 group-hover:underline">Details & booths</span>
+                            <span>Details</span>
                             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                           </Link>
-
-                          <button
-                            type="button"
-                            onClick={() => toggleExpoRegistration(expo.id)}
-                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-6 py-2.5 text-xs font-semibold transition ${
-                              isRegistered
-                                ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
-                                : theme.primaryBtnClass
-                            }`}
-                          >
-                            {isRegistered && <CheckCircle2 className="h-3.5 w-3.5" />}
-                            <span>{isRegistered ? 'Pass registered' : 'Register for expo'}</span>
-                          </button>
                         </div>
                       </div>
                     </article>
@@ -204,9 +196,10 @@ export default function EventsPage() {
           </div>
         )}
 
-        {/* TAB 2: SCHEDULE */}
-        {tab === 'schedule' && (
-          <div className="mt-6">
+        {/* SCHEDULE & WORKSHOPS (All + Schedule tab) */}
+        {(tab === 'all' || tab === 'schedule') && (
+          <div className={tab === 'all' ? 'mt-20' : 'mt-6'}>
+            {tab === 'all' && <h2 className="border-b border-white/10 pb-6 text-4xl text-white">Schedule & Workshops</h2>}
             {filteredSessions.map((ses, sIdx) => {
               const isBookmarked = bookmarkedSessionIds.includes(ses.id);
               const isReg = registeredSessionIds.includes(ses.id);
@@ -261,16 +254,6 @@ export default function EventsPage() {
               <p className={`py-16 text-center text-sm ${theme.textMutedClass}`}>No sessions match your filters.</p>
             )}
           </div>
-        )}
-
-        {/* TAB 3: FLOOR PLAN */}
-        {tab === 'floor-plan' && (
-          <Reveal y={40} className="mt-12">
-            <InteractiveFloorPlan
-              mode="public"
-              onSelectExhibitor={(exh) => navigate(`/exhibitors?highlight=${exh.id}`)}
-            />
-          </Reveal>
         )}
       </div>
     </PublicLayout>

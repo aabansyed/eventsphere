@@ -1,8 +1,5 @@
-import { ArrowRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
-import Magnetic from '../motion/Magnetic';
 import Marquee from '../motion/Marquee';
 import Reveal from '../motion/Reveal';
 
@@ -13,9 +10,8 @@ function ExhibitorCard({ exh, theme }) {
     .map((w) => w[0])
     .join('');
   return (
-    <Link
-      to="/exhibitors"
-      className={`flex w-[300px] shrink-0 items-center gap-3 rounded-2xl border p-4 transition-transform duration-300 hover:-translate-y-1 ${theme.cardClass}`}
+    <div
+      className={`flex w-[300px] shrink-0 items-center gap-3 rounded-2xl border p-4 transition-transform duration-300 ${theme.cardClass}`}
     >
       <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-sm font-bold ${theme.iconBoxClass}`}>
         {initials}
@@ -25,7 +21,7 @@ function ExhibitorCard({ exh, theme }) {
         <span className={`block truncate text-xs ${theme.textMutedClass}`}>{exh.tagline}</span>
         <span className="block text-[11px] text-zinc-500">{exh.country}</span>
       </span>
-    </Link>
+    </div>
   );
 }
 
@@ -43,16 +39,6 @@ export default function HomeExhibitors() {
           <h2 className="mt-2 max-w-xl text-4xl font-bold leading-[1.1] text-white sm:text-5xl">
             Trusted by brands from 50+ countries.
           </h2>
-        </Reveal>
-        <Reveal delay={0.1}>
-          <Magnetic>
-            <Link
-              to="/exhibitors"
-              className={`inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm ${theme.primaryBtnClass}`}
-            >
-              Browse the directory <ArrowRight className="h-4 w-4" />
-            </Link>
-          </Magnetic>
         </Reveal>
       </div>
 
