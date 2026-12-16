@@ -44,7 +44,6 @@ const ADMIN_NAV = [
   { id: 'attendees', label: 'Attendees', icon: Users },
   { id: 'applications', label: 'Applications', icon: ClipboardCheck },
   { id: 'booths', label: 'Booth Allocation', icon: Layers },
-  { id: 'schedule', label: 'Schedule', icon: CalendarClock, group: 'Operations' },
   { id: 'analytics', label: 'Analytics', icon: BarChart3, group: 'Insights' },
   { id: 'reports', label: 'Reports', icon: FileBarChart2 },
   { id: 'settings', label: 'Settings', icon: Settings, group: 'System' },
@@ -476,77 +475,6 @@ export default function AdminDashboard() {
       {/* TAB 6: BOOTH ALLOCATION FLOOR PLAN                                    */}
       {/* ===================================================================== */}
       {activeTab === 'booths' && <InteractiveFloorPlan mode="admin" />}
-
-      {/* ===================================================================== */}
-      {/* TAB 7: SCHEDULE MANAGEMENT                                            */}
-      {/* ===================================================================== */}
-      {activeTab === 'schedule' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <form onSubmit={handleSessionSubmit} className={`lg:col-span-5 rounded-2xl border p-6 space-y-3.5 ${theme.cardClass}`}>
-            <h2 className="text-lg font-bold text-white">Create & Assign Session</h2>
-            <select
-              value={sessionForm.expoId}
-              onChange={(e) => setSessionForm({ ...sessionForm, expoId: e.target.value })}
-              className={`w-full px-3.5 py-2.5 rounded-xl text-xs border ${theme.inputClass}`}
-            >
-              {expos.map((ex) => (
-                <option key={ex.id} value={ex.id}>{ex.title}</option>
-              ))}
-            </select>
-            <input
-              type="text"
-              required
-              value={sessionForm.title}
-              onChange={(e) => setSessionForm({ ...sessionForm, title: e.target.value })}
-              placeholder="Session Title"
-              className={`w-full px-3.5 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}
-            />
-            <input
-              type="text"
-              required
-              value={sessionForm.speaker}
-              onChange={(e) => setSessionForm({ ...sessionForm, speaker: e.target.value })}
-              placeholder="Speaker Name & Title"
-              className={`w-full px-3.5 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <input
-                type="text"
-                value={sessionForm.timeSlot}
-                onChange={(e) => setSessionForm({ ...sessionForm, timeSlot: e.target.value })}
-                placeholder="Time Slot"
-                className={`w-full px-3 py-2 rounded-xl text-xs border ${theme.inputClass}`}
-              />
-              <input
-                type="text"
-                value={sessionForm.location}
-                onChange={(e) => setSessionForm({ ...sessionForm, location: e.target.value })}
-                placeholder="Hall / Stage"
-                className={`w-full px-3 py-2 rounded-xl text-xs border ${theme.inputClass}`}
-              />
-            </div>
-            <button type="submit" className={`w-full py-2.5 rounded-full text-xs font-semibold cursor-pointer ${theme.primaryBtnClass}`}>
-              Publish Session
-            </button>
-          </form>
-
-          <div className={`lg:col-span-7 rounded-2xl border p-6 space-y-3 ${theme.cardClass}`}>
-            <h2 className="text-lg font-bold text-white">Published Sessions ({sessions.length})</h2>
-            {sessions.map((s) => (
-              <div key={s.id} className="p-4 rounded-xl bg-black/25 border border-white/10 space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className={theme.accentTextClass}>{s.type} • {s.topic}</span>
-                  <span className="text-zinc-400">{s.day} • {s.timeSlot}</span>
-                </div>
-                <div className="font-bold text-white text-sm">{s.title}</div>
-                <div className="text-xs text-zinc-300 flex items-center gap-2">
-                  <MapPin className="w-3.5 h-3.5" /> {s.speaker} • {s.location}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* ===================================================================== */}
       {/* TAB 8: ANALYTICS                                                      */}

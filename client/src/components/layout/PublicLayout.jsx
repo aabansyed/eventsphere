@@ -7,6 +7,7 @@ import { useTheme } from '../../context/ThemeContext';
 import EventSphereLogo from '../common/EventSphereLogo';
 import Footer from './Footer';
 import NotificationCenter from './NotificationCenter';
+import ProfileMenu from './ProfileMenu';
 import SearchPalette from './SearchPalette';
 import SlantedNav from './SlantedNav';
 import { ThemeIconButton, ThemeSwitcherBar } from '../common/ThemeToggle';
@@ -16,9 +17,7 @@ import SmoothScroll from '../motion/SmoothScroll';
 const NAV_ITEMS = [
   { label: 'Home', to: '/' },
   { label: 'Events', to: '/events' },
-  { label: 'Exhibitors', to: '/exhibitors' },
   { label: 'About', to: '/about' },
-  { label: 'Features', to: '/features' },
   { label: 'Contact', to: '/contact' },
 ];
 
@@ -89,7 +88,7 @@ export default function PublicLayout({ children, overlayHeader = false, hideFoot
               }`
         }`}
       >
-        <div className="max-w-[1380px] mx-auto px-6 lg:px-12 h-[82px] flex items-center justify-between gap-4">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-12 h-[82px] flex items-center justify-between gap-4">
           <EventSphereLogo />
 
           {/* Center Nav Links */}
@@ -126,7 +125,7 @@ export default function PublicLayout({ children, overlayHeader = false, hideFoot
           </nav>
 
           {/* Right Action Controls */}
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             {/* Search */}
             <button
               type="button"
@@ -145,28 +144,7 @@ export default function PublicLayout({ children, overlayHeader = false, hideFoot
             <ThemeIconButton />
 
             {user ? (
-              <div className="hidden sm:flex items-center gap-2">
-                {dashboardRoute && (
-                  <Link
-                    to={dashboardRoute}
-                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-medium transition ${theme.secondaryBtnClass}`}
-                  >
-                    <LayoutDashboard className="w-3.5 h-3.5" />
-                    <span>{user.role === 'admin' ? 'Admin Portal' : 'Exhibitor Hub'}</span>
-                  </Link>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    signOut();
-                    if (location.pathname.startsWith('/dashboard')) navigate('/');
-                  }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] border border-white/15 bg-white/[0.04] hover:bg-white/[0.09] text-white cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>{user.name.split(' ')[0]}</span>
-                </button>
-              </div>
+              <ProfileMenu />
             ) : (
               <>
                 <Link
@@ -218,6 +196,7 @@ export default function PublicLayout({ children, overlayHeader = false, hideFoot
                 {item.label}
               </Link>
             ))}
+            {!user && (
             <div className="pt-2 flex gap-2">
               <Link
                 to="/signin"
@@ -234,6 +213,7 @@ export default function PublicLayout({ children, overlayHeader = false, hideFoot
                 Get Started
               </Link>
             </div>
+            )}
           </div>
         )}
       </motion.header>

@@ -2,7 +2,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, CornerDownLeft, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FEATURES } from '../../config/featuresData';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -11,9 +10,7 @@ const PAGES = [
   { label: 'Events & expos', hint: 'Page', to: '/events' },
   { label: 'Interactive floor plan', hint: 'Events', to: '/events#floor-plan' },
   { label: 'Schedule & workshops', hint: 'Events', to: '/events#schedule' },
-  { label: 'Exhibitor directory', hint: 'Page', to: '/exhibitors' },
   { label: 'About EventSphere', hint: 'Page', to: '/about' },
-  { label: 'Features', hint: 'Page', to: '/features' },
   { label: 'Virtual venue tour', hint: 'Page', to: '/tour' },
   { label: 'Contact', hint: 'Page', to: '/contact' },
   { label: 'Sign in', hint: 'Account', to: '/signin' },
@@ -55,21 +52,8 @@ export default function SearchPalette({ open, onClose }) {
           .map((e) => ({ label: e.title, hint: `${e.city} · ${e.date}`, to: `/events/${e.id}` }))
           .slice(0, limit),
       },
-      {
-        title: 'Exhibitors',
-        items: exhibitors
-          .filter((e) => match(e.name, e.tagline, e.boothId, e.category))
-          .map((e) => ({ label: e.name, hint: `Booth ${e.boothId} · ${e.category}`, to: `/exhibitors?highlight=${e.id}` }))
-          .slice(0, limit),
-      },
-      {
-        title: 'Features',
-        items: FEATURES.filter((f) => match(f.title, f.desc))
-          .map((f) => ({ label: f.title, hint: 'Feature', to: `/features/${f.slug}` }))
-          .slice(0, limit),
-      },
     ].filter((g) => g.items.length > 0);
-  }, [q, expos, exhibitors]);
+  }, [q, expos]);
 
   const flat = groups.flatMap((g) => g.items);
 
@@ -133,7 +117,7 @@ export default function SearchPalette({ open, onClose }) {
                   setCursor(0);
                 }}
                 onKeyDown={onKeyDown}
-                placeholder="Search expos, exhibitors, features, pages…"
+                placeholder="Search expos, sessions, pages…"
                 style={{ boxShadow: 'none' }}
                 className="h-14 flex-1 bg-transparent text-[15px] text-white outline-none placeholder:text-zinc-500"
               />

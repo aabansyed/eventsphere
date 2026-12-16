@@ -13,6 +13,62 @@ import {
 const AUTH_STORAGE_KEY = 'eventsphere_auth_user';
 const BOOKMARKS_STORAGE_KEY = 'eventsphere_bookmarks';
 
+
+// ---------------------------------------------------------------------------
+// Local demo account store (browser only). A real deployment must move this to
+// the backend (hashed passwords with bcrypt/argon2, JWT or session cookies).
+// ---------------------------------------------------------------------------
+const ACCOUNTS_KEY = 'eventsphere_accounts';
+const DEMO_PASSWORD = 'eventsphere-demo';
+const DEMO_ACCOUNTS = [
+  { name: 'Elena Vance', email: 'elena.vance@enterprise.com', role: 'attendee' },
+  { name: 'Maya Chen', email: 'expo@vanguard-robotics.example.com', role: 'exhibitor' },
+  { name: 'Marcus Sterling', email: 'admin@eventsphere.io', role: 'admin' },
+];
+
+const norm = (email) => String(email || '').trim().toLowerCase();
+
+const newSalt = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16))).map((b) => b.toString(16).padStart(2, '0')).join('');
+
+async function hashPassword(salt, password) {
+  const data = new TextEncoder().encode(`${salt}::${password}`);
+  const buf = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function readAccounts() {
+  try {
+    const raw = localStorage.getItem(ACCOUNTS_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeAccounts(list) {
+  try {
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+async function loadAccounts() {
+  const existing = readAccounts();
+  if (existing) return existing;
+  const seeded = await Promise.all(
+    DEMO_ACCOUNTS.map(async (a, i) => {
+      const salt = newSalt();
+      return { id: `acc-demo-${i + 1}`, ...a, salt, passwordHash: await hashPassword(salt, DEMO_PASSWORD) };
+    })
+  );
+  writeAccounts(seeded);
+  return seeded;
+}
+
+const publicProfile = (a) => ({ id: a.id, name: a.name, email: a.email, role: a.role });
+
 const AppStateContext = createContext(null);
 
 export function AppStateProvider({ children }) {
@@ -120,6 +176,96 @@ export function AppStateProvider({ children }) {
     setUser(profile);
     addNotification('Signed In', `Welcome back, ${profile.name} (${role.toUpperCase()}).`);
     return profile;
+  };
+
+  /** Sign in with email + password. Returns { ok, profile } or { ok: false, error }. */
+  const login = async ({ email, password }) => {
+    const accounts = await loadAccounts();
+    const acc = accounts.find((a) => norm(a.email) === norm(email));
+    if (!acc) return { ok: false, error: 'No account found with that email. Try Get Started to create one.' };
+    if ((await hashPassword(acc.salt, password)) !== acc.passwordHash) {
+      return { ok: false, error: 'Incorrect password. Please try again.' };
+    }
+    const profile = publicProfile(acc);
+    setUser(profile);
+    addNotification('Signed In', `Welcome back, ${profile.name} (${profile.role.toUpperCase()}).`);
+    return { ok: true, profile };
+  };
+
+  /** Create an account and sign in. */
+  const register = async ({ name, email, password, role }) => {
+    const accounts = await loadAccounts();
+    if (accounts.some((a) => norm(a.email) === norm(email))) {
+      return { ok: false, error: 'An account with this email already exists. Please sign in instead.' };
+    }
+    const salt = newSalt();
+    const acc = {
+      id: `acc-${Date.now()}`,
+      name: name.trim(),
+      email: email.trim(),
+      role,
+      salt,
+      passwordHash: await hashPassword(salt, password),
+    };
+    writeAccounts([...accounts, acc]);
+    setUsers((prev) => [
+      ...prev,
+      {
+        id: acc.id,
+        name: acc.name,
+        email: acc.email,
+        role: role === 'admin' ? 'Admin / Organizer' : role === 'exhibitor' ? 'Exhibitor' : 'Attendee',
+        status: 'Active',
+        joined: new Date().toISOString().slice(0, 10),
+      },
+    ]);
+    const profile = publicProfile(acc);
+    setUser(profile);
+    addNotification('Account created', `Welcome to EventSphere, ${profile.name}.`);
+    return { ok: true, profile };
+  };
+
+  /** Update the signed-in user's name and/or email. */
+  const updateProfile = async ({ name, email }) => {
+    if (!user) return { ok: false, error: 'You are not signed in.' };
+    if (!name.trim()) return { ok: false, error: 'Name cannot be empty.' };
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return { ok: false, error: 'Enter a valid email address.' };
+    const accounts = await loadAccounts();
+    const idx = accounts.findIndex((a) => norm(a.email) === norm(user.email));
+    if (idx === -1) return { ok: false, error: 'Account not found. Please sign out and sign in again.' };
+    if (accounts.some((a, i) => i !== idx && norm(a.email) === norm(email))) {
+      return { ok: false, error: 'That email is already used by another account.' };
+    }
+    const next = { ...accounts[idx], name: name.trim(), email: email.trim() };
+    const list = [...accounts];
+    list[idx] = next;
+    writeAccounts(list);
+    const profile = publicProfile(next);
+    setUser(profile);
+    setUsers((prev) =>
+      prev.map((u) => (norm(u.email) === norm(user.email) ? { ...u, name: profile.name, email: profile.email } : u))
+    );
+    addNotification('Profile updated', 'Your account details were saved.');
+    return { ok: true, profile };
+  };
+
+  /** Change the signed-in user's password (current password required). */
+  const changePassword = async ({ current, next }) => {
+    if (!user) return { ok: false, error: 'You are not signed in.' };
+    if (next.length < 6) return { ok: false, error: 'New password must be at least 6 characters.' };
+    const accounts = await loadAccounts();
+    const idx = accounts.findIndex((a) => norm(a.email) === norm(user.email));
+    if (idx === -1) return { ok: false, error: 'Account not found. Please sign out and sign in again.' };
+    const acc = accounts[idx];
+    if ((await hashPassword(acc.salt, current)) !== acc.passwordHash) {
+      return { ok: false, error: 'Current password is incorrect.' };
+    }
+    const salt = newSalt();
+    const list = [...accounts];
+    list[idx] = { ...acc, salt, passwordHash: await hashPassword(salt, next) };
+    writeAccounts(list);
+    addNotification('Password changed', 'Your password was updated.');
+    return { ok: true };
   };
 
   const signOut = () => {
@@ -287,6 +433,10 @@ export function AppStateProvider({ children }) {
       value={{
         user,
         signIn,
+        login,
+        register,
+        updateProfile,
+        changePassword,
         signOut,
         expos,
         createExpo,

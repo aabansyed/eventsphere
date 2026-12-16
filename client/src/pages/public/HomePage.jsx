@@ -63,14 +63,7 @@ export default function HomePage() {
           >
             <Reveal delay={0.05} y={14} className="mb-6">
             <div
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12.5px] font-medium backdrop-blur-md ${theme.badgeClass}`}
             >
-              {isLuxe ? (
-                <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
-              ) : (
-                <span className="w-2 h-2 rounded-full bg-[#42D6C5]" />
-              )}
-              <span>{isLuxe ? 'The Future of Exhibitions' : 'Global Trade Show Platform'}</span>
             </div>
             </Reveal>
 
