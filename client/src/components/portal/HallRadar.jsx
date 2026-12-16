@@ -42,7 +42,7 @@ export default function HallRadar({ booths, pendingBoothIds = [], onOpen }) {
   const zones = [];
   booths.forEach((b) => {
     let z = zones.find((x) => x.name === b.zone);
-    if (!z) zones.push((z = { name: b.zone, hall: b.hall, total: 0, booked: 0 }));
+    if (!z) zones.push((z = { name: b.zone, hall: b.hall, floor: b.floor, total: 0, booked: 0 }));
     z.total += 1;
     if (b.status === 'Booked') z.booked += 1;
   });
@@ -75,7 +75,7 @@ export default function HallRadar({ booths, pendingBoothIds = [], onOpen }) {
             <rect className="hr-hall hr-hall-in" x={h.x} y={h.y} width={h.w} height={h.h} rx="14" />
             <rect className="hr-hall" x={h.x + 5} y={h.y + 5} width={h.w - 10} height={h.h - 10} rx="10" opacity=".45" />
             <text className="hr-hall-name" x={h.x + 18} y={h.y + 40}>
-              {i === 0 ? 'HALL A · MAIN PAVILION' : 'HALL B · INNOVATION & TECH'}
+{i === 0 ? 'FLOOR 1 · BOOTHS A1–A8' : 'FLOOR 2 · BOOTHS B1–B8'}
             </text>
           </g>
         ))}
@@ -146,7 +146,7 @@ export default function HallRadar({ booths, pendingBoothIds = [], onOpen }) {
               <b>{z.booked}/{z.total}</b>
             </div>
             <div className="hr-zone-bar"><i style={{ '--w': `${(z.booked / z.total) * 100}%`, animationDelay: `${0.6 + i * 0.1}s` }} /></div>
-            <small>{z.hall}</small>
+<small>z.floor ? ${z.floor} ·  : {z.hall}</small>
           </div>
         ))}
       </div>
@@ -155,12 +155,12 @@ export default function HallRadar({ booths, pendingBoothIds = [], onOpen }) {
         {info ? (
           <>
             <b>{info.id}</b>
-            <span>{info.zone} · {info.size}</span>
+            <span>info.floor ? ${info.floor} ·  : ''{info.zone} · {info.size}</span>
             <span className={`hr-st is-${info.status.toLowerCase()}`}>{info.status}</span>
             <em>{info.exhibitorName || info.price}</em>
           </>
         ) : (
-          <span>Hover a booth to inspect it. Pulsing outlines are booths with an application waiting.</span>
+          <span>Hover a booth to inspect it. Pulsing outlines are booths with an exhibition waiting for approval.</span>
         )}
       </div>
     </section>

@@ -196,33 +196,6 @@ export default function DashboardLayout({
             </nav>
           )}
 
-          <div
-            className={`rounded-2xl border p-3.5 relative overflow-hidden ${
-              isLuxe
-                ? 'bg-gradient-to-br from-[#231D12] to-[#141414] border-[#D4AF37]/30'
-                : 'bg-gradient-to-br from-[#132549] to-[#0A1326] border-[#477BFF]/35'
-            }`}
-          >
-            <div className="flex items-center gap-2 text-xs font-bold text-white">
-              {isLuxe ? (
-                <Crown className="w-4 h-4 text-[#D4AF37]" />
-              ) : (
-                <Sparkles className="w-4 h-4 text-[#42D6C5]" />
-              )}
-              <span>{isLuxe ? 'Premium Plan' : 'Upgrade to Pro'}</span>
-            </div>
-            <p className="text-[11px] text-zinc-400 mt-1">
-              {isLuxe ? 'Unlock advanced expo controls' : 'Get enterprise floor telemetry'}
-            </p>
-            <button
-              type="button"
-              onClick={() => onSelectTab((bottomNavItems.length ? bottomNavItems : navItems)[(bottomNavItems.length || navItems.length) - 1]?.id || 'settings')}
-              className={`mt-3 w-full py-2 rounded-xl text-xs font-semibold cursor-pointer ${theme.primaryBtnClass}`}
-            >
-              {isLuxe ? 'Upgrade Plan' : 'Upgrade Now'}
-            </button>
-          </div>
-
           <div className="flex items-center justify-between gap-2 pt-1">
             <Link
               to="/"

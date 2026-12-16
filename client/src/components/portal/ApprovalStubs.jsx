@@ -1,4 +1,5 @@
 import { Check, X } from 'lucide-react';
+import { formatDate } from '../../config/exhibitions';
 
 /** Applications as perforated ticket stubs; decisions get a rubber stamp. */
 export default function ApprovalStubs({ apps, onReview, onOpen }) {
@@ -8,7 +9,7 @@ export default function ApprovalStubs({ apps, onReview, onOpen }) {
       <div className="stubs-head">
         <div>
           <div className="portal-label">Desk</div>
-          <h2 className="portal-h2">Applications awaiting a decision</h2>
+          <h2 className="portal-h2">Exhibitions & applications awaiting a decision</h2>
         </div>
         <button type="button" className="stubs-link" onClick={onOpen}>
           Open full queue · {pending} pending
@@ -23,6 +24,11 @@ export default function ApprovalStubs({ apps, onReview, onOpen }) {
                 <div className="stub-name">{a.companyName}</div>
                 <div className="stub-sub">{a.contactName} · {a.category}</div>
                 <div className="stub-sub">{a.expoName}</div>
+                {a.kind === 'exhibition' && (
+                  <div className="stub-sub">
+                    {a.type} · {a.fee === 'Paid' ? `Paid $${a.feeAmount}` : 'Free'} · {formatDate(a.date)} · {a.timeSlot}
+                  </div>
+                )}
               </div>
             </div>
             <div className="stub-side">

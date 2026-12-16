@@ -10,6 +10,7 @@ import {
   INITIAL_USERS,
 } from '../data/mockData';
 import { DEFAULT_SEATS, WALLET_START, clampSeats, getPrice, isValidSeats } from '../config/seats';
+import { TIME_SLOTS, formatDate } from '../config/exhibitions';
 
 const AUTH_STORAGE_KEY = 'eventsphere_auth_user';
 const BOOKMARKS_STORAGE_KEY = 'eventsphere_bookmarks';
@@ -29,7 +30,7 @@ const DEFAULT_EXHIBITOR_PROFILE = {
   description:
     'Engineering precision 6-axis collaborative robots and vision-guided palletizing systems deployed across 400+ manufacturing plants worldwide.',
   logoInitials: 'VR',
-  assignedBoothId: 'A-101',
+  assignedBoothId: 'A1',
   documents: [
     { id: 'doc-1', name: 'Trade_License_2026.pdf', type: 'Company Registration', status: 'Verified' },
   ],
@@ -164,13 +165,13 @@ export function AppStateProvider({ children }) {
       id: 'msg-1',
       channel: 'Organizer Desk',
       sender: 'Marcus Sterling (Organizer)',
-      text: 'Your 3-phase 63A floor power drop at Booth A-101 is scheduled for Oct 17 morning.',
+      text: 'Your 3-phase 63A floor power drop at Booth A1 is scheduled for Oct 17 morning.',
       time: '10:20 AM',
       fromMe: false,
     },
     {
       id: 'msg-2',
-      channel: 'Neighbor: Aurelia MedSystems (A-104)',
+      channel: 'Neighbor: Aurelia MedSystems (A4)',
       sender: 'Dr. Clara Rossi',
       text: 'Looking forward to coordinating our shared aisle demo hours during Day 1.',
       time: 'Yesterday',
@@ -437,6 +438,67 @@ export function AppStateProvider({ children }) {
     return { ok: true };
   };
 
+  /** Booth + date par pehle se pending/approved exhibitions ke time slots (cascade ke liye). */
+  const getTakenSlots = (boothId, date) =>
+    applications
+      .filter(
+        (a) =>
+          a.kind === 'exhibition' && a.boothId === boothId && a.date === date && a.status !== 'Rejected'
+      )
+      .map((a) => a.timeSlot);
+
+  /** "Register Exhibitions" modal submit. Admin approve karega to Events par publish hoga. */
+  const submitExhibition = (payload) => {
+    const topic = String(payload.topic || '').trim();
+    const description = String(payload.description || '').trim();
+    if (!topic) return { ok: false, error: 'Please choose or enter a topic.' };
+    if (!description) return { ok: false, error: 'Please add a description.' };
+    if (payload.fee === 'Paid' && !(Number(payload.feeAmount) > 0)) {
+      return { ok: false, error: 'Enter the fee amount for a paid exhibition.' };
+    }
+    const booth = booths.find((b) => b.id === payload.boothId);
+    if (!booth || booth.status !== 'Available') return { ok: false, error: 'That booth is no longer available.' };
+    if (!payload.date) return { ok: false, error: 'Please select a date.' };
+    if (!TIME_SLOTS.includes(payload.timeSlot)) return { ok: false, error: 'Please select a time slot.' };
+    if (getTakenSlots(payload.boothId, payload.date).includes(payload.timeSlot)) {
+      return { ok: false, error: 'That time slot was just taken. Pick another.' };
+    }
+    const newApp = {
+      id: `app-${Date.now()}`,
+      kind: 'exhibition',
+      submittedAt: new Date().toISOString().slice(0, 10),
+      status: 'Pending',
+      companyName: exhibitorProfile.companyName,
+      contactName: user?.name || 'Booth Lead',
+      email: user?.email || '',
+      category: exhibitorProfile.category,
+      city: exhibitorProfile.city,
+      topic,
+      description,
+      type: payload.type,
+      fee: payload.fee,
+      feeAmount: payload.fee === 'Paid' ? Number(payload.feeAmount) : 0,
+      boothId: booth.id,
+      date: payload.date,
+      timeSlot: payload.timeSlot,
+      // Purane screens (admin queue, stubs) in fields ko padhte hain
+      expoName: topic,
+      preferredBooth: booth.id,
+      boothSize: booth.size,
+      documents: [],
+      notes: description,
+    };
+    setApplications((prev) => [newApp, ...prev]);
+    // Booth pending ke dauran Reserved (hold) rehta hai
+    setBooths((prev) =>
+      prev.map((b) =>
+        b.id === booth.id ? { ...b, status: 'Reserved', exhibitorName: `${newApp.companyName} (Hold)` } : b
+      )
+    );
+    addNotification('Exhibition Submitted', `${newApp.companyName} requested Booth ${booth.id} for "${topic}".`, 'admin');
+    return { ok: true };
+  };
+
   const sendExhibitorMessage = (channel, text) => {
     setMessages((prev) => [
       ...prev,
@@ -480,6 +542,72 @@ export function AppStateProvider({ children }) {
   };
 
   const reviewApplication = (appId, decision, assignBoothId) => {
+    const targetApp = applications.find((a) => a.id === appId);
+    if (!targetApp) return;
+
+    // ---- Exhibition registration (Exhibitor portal ke "Register Exhibitions" modal se) ----
+    if (targetApp.kind === 'exhibition') {
+      if (targetApp.status !== 'Pending') return; // Decision ek hi baar
+      if (decision === 'Approved') {
+        // Approve hote hi form ki details Events (/events aur /events/:id) par publish ho jati hain
+        const booth = booths.find((b) => b.id === targetApp.boothId);
+        const expoId = `expo-${Date.now()}`;
+        const priceLabel =
+          targetApp.fee === 'Paid' && Number(targetApp.feeAmount) > 0
+            ? `$${Number(targetApp.feeAmount)} Delegate Pass`
+            : 'Complimentary Trade Pass';
+        const published = {
+          id: expoId,
+          title: targetApp.topic,
+          subtitle: `${targetApp.type} by ${targetApp.companyName} · ${targetApp.timeSlot}`,
+          category: targetApp.category || 'Exhibition',
+          date: formatDate(targetApp.date),
+          timeSlot: targetApp.timeSlot,
+          venue: `Booth ${targetApp.boothId}${booth?.floor ? ` · ${booth.floor}` : ''}`,
+          city: targetApp.city || '',
+          image: '/images/expo-summit-hall.jpg',
+          seatsTotal: DEFAULT_SEATS,
+          seatsBooked: 0,
+          exhibitorsCount: 1,
+          boothsTotal: 1,
+          boothsBooked: 1,
+          ticketPrice: priceLabel,
+          description: targetApp.description,
+          highlights: [targetApp.type, `Booth ${targetApp.boothId}`, targetApp.companyName],
+          type: targetApp.type,
+          fee: targetApp.fee,
+          boothId: targetApp.boothId,
+          floor: booth?.floor || '',
+          exhibitorName: targetApp.companyName,
+          applicationId: targetApp.id,
+        };
+        setExpos((prev) => [published, ...prev]);
+        setApplications((prev) =>
+          prev.map((a) => (a.id === appId ? { ...a, status: 'Approved', expoId, expoName: targetApp.topic } : a))
+        );
+        setBooths((prev) =>
+          prev.map((b) =>
+            b.id === targetApp.boothId ? { ...b, status: 'Booked', exhibitorName: targetApp.companyName } : b
+          )
+        );
+        addNotification('Exhibition Approved', `"${targetApp.topic}" is now live on the Events page.`, 'exhibitor');
+      } else {
+        setApplications((prev) => prev.map((a) => (a.id === appId ? { ...a, status: decision } : a)));
+        // Reject par booth wapas Available ho jata hai
+        setBooths((prev) =>
+          prev.map((b) =>
+            b.id === targetApp.boothId && b.status === 'Reserved'
+              ? { ...b, status: 'Available', exhibitorName: null }
+              : b
+          )
+        );
+        addNotification('Exhibition Rejected', `"${targetApp.topic}" was not approved.`, 'exhibitor');
+      }
+      addNotification(`Application ${decision}`, `${targetApp.companyName} was marked ${decision}.`, 'admin');
+      return;
+    }
+
+    // ---- Purani (signup / become-an-exhibitor) applications ----
     setApplications((prev) =>
       prev.map((a) =>
         a.id === appId
@@ -487,7 +615,6 @@ export function AppStateProvider({ children }) {
           : a
       )
     );
-    const targetApp = applications.find((a) => a.id === appId);
     const boothToUse = assignBoothId || targetApp?.preferredBooth;
     // Approve hone par application ki seats event ki total seats ban jati hain
     if (decision === 'Approved' && targetApp?.seats) {
@@ -574,6 +701,8 @@ export function AppStateProvider({ children }) {
         updateSession,
         applications,
         submitExpoApplication,
+        submitExhibition,
+        getTakenSlots,
         reviewApplication,
         notifications,
         addNotification,

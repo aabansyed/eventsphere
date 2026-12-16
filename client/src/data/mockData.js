@@ -241,24 +241,24 @@ export const INITIAL_EXHIBITORS = [
 ];
 
 export const INITIAL_BOOTHS = [
-  // Hall A — Main Pavilion
-  { id: 'A-101', hall: 'Hall A', zone: 'North Wing', size: '6x6m Island', price: '$6,800', status: 'Booked', exhibitorId: 'exh-1', exhibitorName: 'Vanguard Robotics Corp', power: '3-Phase 63A' },
-  { id: 'A-102', hall: 'Hall A', zone: 'North Wing', size: '6x3m Corner', price: '$4,200', status: 'Available', exhibitorId: null, exhibitorName: null, power: '32A Single' },
-  { id: 'A-103', hall: 'Hall A', zone: 'North Wing', size: '3x3m Standard', price: '$2,600', status: 'Reserved', exhibitorId: null, exhibitorName: 'Apex Sensors (Hold)', power: '16A Standard' },
-  { id: 'A-104', hall: 'Hall A', zone: 'Center Atrium', size: '6x6m Island', price: '$7,200', status: 'Booked', exhibitorId: 'exh-2', exhibitorName: 'Aurelia MedSystems', power: '3-Phase 63A' },
-  { id: 'A-105', hall: 'Hall A', zone: 'Center Atrium', size: '6x3m Corner', price: '$4,500', status: 'Available', exhibitorId: null, exhibitorName: null, power: '32A Single' },
-  { id: 'A-106', hall: 'Hall A', zone: 'Center Atrium', size: '6x3m Corner', price: '$4,500', status: 'Booked', exhibitorId: 'exh-3', exhibitorName: 'Kinetix Cloud Security', power: '32A Single' },
-  { id: 'A-107', hall: 'Hall A', zone: 'South Concourse', size: '3x3m Standard', price: '$2,600', status: 'Available', exhibitorId: null, exhibitorName: null, power: '16A Standard' },
-  { id: 'A-108', hall: 'Hall A', zone: 'South Concourse', size: '3x3m Standard', price: '$2,600', status: 'Reserved', exhibitorId: null, exhibitorName: 'Quantum ERP (Hold)', power: '16A Standard' },
-  // Hall B — Innovation & Tech
-  { id: 'B-201', hall: 'Hall B', zone: 'Tech Boulevard', size: '6x6m Island', price: '$6,400', status: 'Booked', exhibitorId: 'exh-4', exhibitorName: 'Helios Grid Storage', power: '3-Phase 63A' },
-  { id: 'B-202', hall: 'Hall B', zone: 'Tech Boulevard', size: '6x3m Corner', price: '$3,900', status: 'Available', exhibitorId: null, exhibitorName: null, power: '32A Single' },
-  { id: 'B-203', hall: 'Hall B', zone: 'Tech Boulevard', size: '3x3m Standard', price: '$2,400', status: 'Available', exhibitorId: null, exhibitorName: null, power: '16A Standard' },
-  { id: 'B-204', hall: 'Hall B', zone: 'Logistics Row', size: '6x3m Corner', price: '$3,900', status: 'Booked', exhibitorId: 'exh-5', exhibitorName: 'NexaFlow Logistics AI', power: '32A Single' },
-  { id: 'B-205', hall: 'Hall B', zone: 'Logistics Row', size: '3x3m Standard', price: '$2,400', status: 'Reserved', exhibitorId: null, exhibitorName: 'Nordic Freight (Hold)', power: '16A Standard' },
-  { id: 'B-206', hall: 'Hall B', zone: 'Mobility Bay', size: '6x6m Island', price: '$6,400', status: 'Booked', exhibitorId: 'exh-6', exhibitorName: 'Stratos Aero Propulsion', power: '3-Phase 63A' },
-  { id: 'B-207', hall: 'Hall B', zone: 'Mobility Bay', size: '3x3m Standard', price: '$2,400', status: 'Available', exhibitorId: null, exhibitorName: null, power: '16A Standard' },
-  { id: 'B-208', hall: 'Hall B', zone: 'Mobility Bay', size: '6x3m Corner', price: '$3,900', status: 'Available', exhibitorId: null, exhibitorName: null, power: '32A Single' },
+  // Hall A — Floor 1
+  { id: 'A1', hall: 'Hall A', floor: 'Floor 1', zone: 'North Wing', size: '6x6m Island', price: '$6,800', status: 'Booked', exhibitorId: 'exh-1', exhibitorName: 'Vanguard Robotics Corp', power: '3-Phase 63A' },
+  { id: 'A2', hall: 'Hall A', floor: 'Floor 1', zone: 'North Wing', size: '6x3m Corner', price: '$4,200', status: 'Available', exhibitorId: null, exhibitorName: null, power: '32A Single' },
+  { id: 'A3', hall: 'Hall A', floor: 'Floor 1', zone: 'North Wing', size: '3x3m Standard', price: '$2,600', status: 'Reserved', exhibitorId: null, exhibitorName: 'Apex Sensors (Hold)', power: '16A Standard' },
+  { id: 'A4', hall: 'Hall A', floor: 'Floor 1', zone: 'Center Atrium', size: '6x6m Island', price: '$7,200', status: 'Booked', exhibitorId: 'exh-2', exhibitorName: 'Aurelia MedSystems', power: '3-Phase 63A' },
+  { id: 'A5', hall: 'Hall A', floor: 'Floor 1', zone: 'Center Atrium', size: '6x3m Corner', price: '$4,500', status: 'Available', exhibitorId: null, exhibitorName: null, power: '32A Single' },
+  { id: 'A6', hall: 'Hall A', floor: 'Floor 1', zone: 'Center Atrium', size: '6x3m Corner', price: '$4,500', status: 'Booked', exhibitorId: 'exh-3', exhibitorName: 'Kinetix Cloud Security', power: '32A Single' },
+  { id: 'A7', hall: 'Hall A', floor: 'Floor 1', zone: 'South Concourse', size: '3x3m Standard', price: '$2,600', status: 'Available', exhibitorId: null, exhibitorName: null, power: '16A Standard' },
+  { id: 'A8', hall: 'Hall A', floor: 'Floor 1', zone: 'South Concourse', size: '3x3m Standard', price: '$2,600', status: 'Reserved', exhibitorId: null, exhibitorName: 'Quantum ERP (Hold)', power: '16A Standard' },
+  // Hall B — Floor 2
+  { id: 'B1', hall: 'Hall B', floor: 'Floor 2', zone: 'Tech Boulevard', size: '6x6m Island', price: '$6,400', status: 'Booked', exhibitorId: 'exh-4', exhibitorName: 'Helios Grid Storage', power: '3-Phase 63A' },
+  { id: 'B2', hall: 'Hall B', floor: 'Floor 2', zone: 'Tech Boulevard', size: '6x3m Corner', price: '$3,900', status: 'Available', exhibitorId: null, exhibitorName: null, power: '32A Single' },
+  { id: 'B3', hall: 'Hall B', floor: 'Floor 2', zone: 'Tech Boulevard', size: '3x3m Standard', price: '$2,400', status: 'Available', exhibitorId: null, exhibitorName: null, power: '16A Standard' },
+  { id: 'B4', hall: 'Hall B', floor: 'Floor 2', zone: 'Logistics Row', size: '6x3m Corner', price: '$3,900', status: 'Booked', exhibitorId: 'exh-5', exhibitorName: 'NexaFlow Logistics AI', power: '32A Single' },
+  { id: 'B5', hall: 'Hall B', floor: 'Floor 2', zone: 'Logistics Row', size: '3x3m Standard', price: '$2,400', status: 'Reserved', exhibitorId: null, exhibitorName: 'Nordic Freight (Hold)', power: '16A Standard' },
+  { id: 'B6', hall: 'Hall B', floor: 'Floor 2', zone: 'Mobility Bay', size: '6x6m Island', price: '$6,400', status: 'Booked', exhibitorId: 'exh-6', exhibitorName: 'Stratos Aero Propulsion', power: '3-Phase 63A' },
+  { id: 'B7', hall: 'Hall B', floor: 'Floor 2', zone: 'Mobility Bay', size: '3x3m Standard', price: '$2,400', status: 'Available', exhibitorId: null, exhibitorName: null, power: '16A Standard' },
+  { id: 'B8', hall: 'Hall B', floor: 'Floor 2', zone: 'Mobility Bay', size: '6x3m Corner', price: '$3,900', status: 'Available', exhibitorId: null, exhibitorName: null, power: '32A Single' },
 ];
 
 export const INITIAL_SESSIONS = [

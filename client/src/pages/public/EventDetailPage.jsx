@@ -89,9 +89,11 @@ export default function EventDetailPage() {
           <Reveal delay={0.55} y={16}>
             <dl className="mt-12 grid max-w-4xl grid-cols-2 border-t border-white/25 md:grid-cols-4">
               {[
-                ['Date', expo.date],
+                               ['Date', expo.date],
+                ...(expo.timeSlot ? [['Time', expo.timeSlot]] : []),
                 ['Venue', expo.venue],
-                ['City', expo.city],
+                ...(expo.city ? [['City', expo.city]] : []),
+                ...(expo.type ? [['Type', expo.type]] : []),
                 ['Seats', expo.seatsTotal],
               ].map(([k, v]) => (
                 <div key={k} className="py-5 pr-6">
@@ -127,9 +129,11 @@ export default function EventDetailPage() {
 
                   <dl className="mt-4 border-t border-white/10 text-sm">
                     {[
-                      ['Date', expo.date],
+                                          ['Date', expo.date],
+                      ...(expo.timeSlot ? [['Time', expo.timeSlot]] : []),
                       ['Venue', expo.venue],
-                      ['City', expo.city],
+                      ...(expo.city ? [['City', expo.city]] : []),
+                      ...(expo.exhibitorName ? [['Hosted by', expo.exhibitorName]] : []),
                     ].map(([k, v]) => (
                       <div key={k} className="flex justify-between gap-4 border-b border-white/10 py-3">
                         <dt className="text-zinc-500">{k}</dt>

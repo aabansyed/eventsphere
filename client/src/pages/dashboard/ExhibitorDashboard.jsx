@@ -1,4 +1,5 @@
 import {
+  CalendarPlus,
   CheckCircle2,
   ClipboardCheck,
   FileText,
@@ -10,10 +11,12 @@ import {
   User,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import StatusBadge from '../../components/common/StatusBadge';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import ExhibitorHome from '../../components/portal/ExhibitorHome';
-import { MAX_SEATS } from '../../config/seats';
+import RegisterExhibitionModal from '../../components/portal/RegisterExhibitionModal';
+import { formatDate } from '../../config/exhibitions';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import { EXHIBITION_CATEGORIES } from '../../data/mockData';
@@ -21,7 +24,7 @@ import { EXHIBITION_CATEGORIES } from '../../data/mockData';
 // Main sidebar links
 const EXHIBITOR_NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'Overview' },
-  { id: 'applications', label: 'Expo Applications', icon: ClipboardCheck, group: 'Expo' },
+  { id: 'exhibitions', label: 'Exhibitions', icon: ClipboardCheck, group: 'Expo' },
   { id: 'messages', label: 'Messages', icon: MessageSquare, group: 'Communicate' },
 ];
 
@@ -35,9 +38,7 @@ export default function ExhibitorDashboard() {
   const { theme } = useTheme();
   const {
     user,
-    expos,
     applications,
-    submitExpoApplication,
     exhibitorProfile,
     setExhibitorProfile,
     updateProfile,
@@ -63,18 +64,14 @@ export default function ExhibitorDashboard() {
     setCompany(exhibitorProfile);
   }, [exhibitorProfile]);
 
-  const [appForm, setAppForm] = useState({
-    expoId: expos[0]?.id || 'expo-1',
-    preferredBooth: 'A-102',
-    boothSize: '6x3m Corner',
-    seats: '',
-    notes: '',
-  });
-  const [seatsError, setSeatsError] = useState('');
+  const [registerOpen, setRegisterOpen] = useState(false);
   const [activeChannel, setActiveChannel] = useState('Organizer Desk');
   const [msgText, setMsgText] = useState('');
 
   const firstName = (user?.name || 'Maya Chen').split(' ')[0];
+  const myExhibitions = applications.filter(
+    (a) => a.kind === 'exhibition' && String(a.email || '').toLowerCase() === String(user?.email || '').toLowerCase()
+  );
   const documents = exhibitorProfile.documents || [];
 
   // Category list mein custom ("Other") category bhi dikhao
@@ -103,25 +100,6 @@ export default function ExhibitorDashboard() {
     }));
     setCompanySaved(true);
     setTimeout(() => setCompanySaved(false), 2500);
-  };
-
-  const handleApplyExpo = (e) => {
-    e.preventDefault();
-    const targetExpo = expos.find((ex) => ex.id === appForm.expoId) || expos[0];
-    const result = submitExpoApplication({
-      seats: Number(appForm.seats),
-      companyName: exhibitorProfile.companyName,
-      contactName: user?.name || 'Booth Lead',
-      email: user?.email || '',
-      category: exhibitorProfile.category,
-      expoId: targetExpo.id,
-      expoName: targetExpo.title,
-      preferredBooth: appForm.preferredBooth,
-      boothSize: appForm.boothSize,
-      notes: appForm.notes || 'Submitted from Exhibitor Portal.',
-    });
-    setSeatsError(result.ok ? '' : result.error);
-    if (result.ok) setAppForm((prev) => ({ ...prev, seats: '', notes: '' }));
   };
 
   const handleSendMessage = (e) => {
@@ -326,97 +304,72 @@ export default function ExhibitorDashboard() {
         </div>
       )}
 
-      {/* TAB: EXPO APPLICATIONS */}
-      {activeTab === 'applications' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <form onSubmit={handleApplyExpo} className={`lg:col-span-5 rounded-2xl border p-6 space-y-4 ${theme.cardClass}`}>
-            <h2 className="text-lg font-bold text-white">Apply for an Exhibition</h2>
-            <select
-              value={appForm.expoId}
-              onChange={(e) => setAppForm({ ...appForm, expoId: e.target.value })}
-              className={`w-full px-3.5 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}
-            >
-              {expos.map((ex) => (
-                <option key={ex.id} value={ex.id}>{ex.title}</option>
-              ))}
-            </select>
-            <div className="grid grid-cols-2 gap-3">
-              <input
-                type="text"
-                value={appForm.preferredBooth}
-                onChange={(e) => setAppForm({ ...appForm, preferredBooth: e.target.value })}
-                placeholder="Preferred Booth"
-                className={`w-full px-3.5 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}
-              />
-              <select
-                value={appForm.boothSize}
-                onChange={(e) => setAppForm({ ...appForm, boothSize: e.target.value })}
-                className={`w-full px-3.5 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}
-              >
-                <option>3x3m Standard</option>
-                <option>6x3m Corner</option>
-                <option>6x6m Island</option>
-              </select>
-            </div>
+      {/* TAB: EXHIBITIONS */}
+      {activeTab === 'exhibitions' && (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <input
-                type="number"
-                required
-                min={1}
-                max={MAX_SEATS}
-                step={1}
-                value={appForm.seats}
-                onChange={(e) => {
-                  setAppForm({ ...appForm, seats: e.target.value });
-                  setSeatsError('');
-                }}
-                placeholder={`Seats (max ${MAX_SEATS})`}
-                aria-label="Seats"
-                className={`w-full px-3.5 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}
-              />
-              <p className={`mt-1 text-xs ${Number(appForm.seats) > MAX_SEATS || seatsError ? 'text-rose-300' : 'text-zinc-500'}`}>
-                {seatsError || `One room can hold at most ${MAX_SEATS} seats.`}
+              <h2 className="text-xl font-bold text-white">Exhibitions</h2>
+              <p className={`text-sm mt-1 ${theme.textMutedClass}`}>
+                Register a workshop or event. Once the organizer approves it, it appears on the Events page.
               </p>
             </div>
-            <textarea
-              rows={3}
-              value={appForm.notes}
-              onChange={(e) => setAppForm({ ...appForm, notes: e.target.value })}
-              placeholder="Rigging or electrical drop requirements..."
-              className={`w-full px-3.5 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}
-            />
-            <button type="submit" className={`w-full py-2.5 rounded-full text-sm font-semibold cursor-pointer ${theme.primaryBtnClass}`}>
-              Submit Application
+            <button
+              type="button"
+              onClick={() => setRegisterOpen(true)}
+              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold cursor-pointer ${theme.primaryBtnClass}`}
+            >
+              <CalendarPlus className="w-4 h-4" /> Register Exhibitions
             </button>
-          </form>
-
-          <div className={`lg:col-span-7 rounded-2xl border p-6 ${theme.cardClass}`}>
-            <h2 className="text-lg font-bold text-white mb-4">Application Status</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="text-zinc-400 border-b border-white/10">
-                  <tr>
-                    <th className="pb-2.5">Exhibition</th>
-                    <th className="pb-2.5">Booth</th>
-                    <th className="pb-2.5">Seats</th>
-                    <th className="pb-2.5">Submitted</th>
-                    <th className="pb-2.5">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/10">
-                  {applications.map((app) => (
-                    <tr key={app.id}>
-                      <td className="py-3 pr-3 font-medium text-white">{app.expoName}</td>
-                      <td className="py-3 pr-3 text-zinc-300">{app.preferredBooth}</td>
-                      <td className="py-3 pr-3 text-zinc-300">{app.seats ?? '—'}</td>
-                      <td className="py-3 pr-3 text-zinc-400">{app.submittedAt}</td>
-                      <td className="py-3"><StatusBadge status={app.status} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           </div>
+
+          <div className={`rounded-2xl border p-6 ${theme.cardClass}`}>
+            <h3 className="text-lg font-bold text-white mb-4">My Exhibitions</h3>
+            {myExhibitions.length === 0 ? (
+              <p className={`text-sm ${theme.textMutedClass}`}>
+                You have not registered any exhibitions yet. Use “Register Exhibitions” to add your first one.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="text-zinc-400 border-b border-white/10">
+                    <tr>
+                      <th className="pb-2.5">Topic</th>
+                      <th className="pb-2.5">Type</th>
+                      <th className="pb-2.5">Fee</th>
+                      <th className="pb-2.5">Booth</th>
+                      <th className="pb-2.5">Date</th>
+                      <th className="pb-2.5">Time slot</th>
+                      <th className="pb-2.5">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/10">
+                    {myExhibitions.map((ex) => (
+                      <tr key={ex.id}>
+                        <td className="py-3 pr-3 font-medium text-white">
+                          {ex.status === 'Approved' && ex.expoId ? (
+                            <Link to={`/events/${ex.expoId}`} className="underline underline-offset-2 hover:opacity-80">
+                              {ex.topic}
+                            </Link>
+                          ) : (
+                            ex.topic
+                          )}
+                        </td>
+                        <td className="py-3 pr-3 text-zinc-300">{ex.type}</td>
+                        <td className="py-3 pr-3 text-zinc-300">{ex.fee === 'Paid' ? `Paid · $${ex.feeAmount}` : 'Free'}</td>
+                        <td className="py-3 pr-3 text-zinc-300">{ex.boothId}</td>
+                        <td className="py-3 pr-3 text-zinc-300">{formatDate(ex.date)}</td>
+                        <td className="py-3 pr-3 text-zinc-300">{ex.timeSlot}</td>
+                        <td className="py-3"><StatusBadge status={ex.status} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <RegisterExhibitionModal open={registerOpen} onClose={() => setRegisterOpen(false)} />
         </div>
       )}
 
@@ -432,8 +385,8 @@ export default function ExhibitorDashboard() {
                 className={`px-3 py-1.5 rounded-xl text-xs border ${theme.inputClass}`}
               >
                 <option>Organizer Desk</option>
-                <option>Neighbor: Aurelia MedSystems (A-104)</option>
-                <option>Neighbor: Kinetix Cloud Security (A-106)</option>
+                <option>Neighbor: Aurelia MedSystems (A4)</option>
+                <option>Neighbor: Kinetix Cloud Security (A6)</option>
               </select>
             </div>
             <div className="py-4 space-y-3 max-h-64 overflow-y-auto">

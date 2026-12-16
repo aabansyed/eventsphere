@@ -26,6 +26,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { formatDate } from '../../config/exhibitions';
 import { useState } from 'react';
 import StatusBadge from '../../components/common/StatusBadge';
 import KpiSparklineCard from '../../components/dashboard/KpiSparklineCard';
@@ -420,7 +421,7 @@ export default function AdminDashboard() {
       {activeTab === 'applications' && (
         <div className={`rounded-2xl border p-6 space-y-5 ${theme.cardClass}`}>
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <h2 className="text-lg font-bold text-white">Exhibitor Applications Queue</h2>
+            <h2 className="text-lg font-bold text-white">Exhibitor Applications & Exhibitions Queue</h2>
             <div className="flex gap-2">
               {['All', 'Pending', 'Approved', 'Rejected'].map((st) => (
                 <button
@@ -443,7 +444,7 @@ export default function AdminDashboard() {
                 <tr>
                   <th className="pb-3">Company</th>
                   <th className="pb-3">Exhibition</th>
-                  <th className="pb-3">Booth</th>
+<th className="pb-3">Booth / Slot</th>
                   <th className="pb-3">Status</th>
                   <th className="pb-3 text-right">Decision</th>
                 </tr>
@@ -455,21 +456,39 @@ export default function AdminDashboard() {
                       <div className="font-semibold text-white">{app.companyName}</div>
                       <div className="text-zinc-400">{app.contactName} • {app.category}</div>
                     </td>
-                    <td className="py-3.5 pr-3 text-zinc-300">{app.expoName}</td>
-                    <td className="py-3.5 pr-3 text-white">{app.preferredBooth} ({app.boothSize}){app.seats ? ` • ${app.seats} seats` : ''}</td>
+                                       <td className="py-3.5 pr-3 text-zinc-300">
+                      <div>{app.expoName}</div>
+                      {app.kind === 'exhibition' && (
+                        <div className="text-zinc-500">
+                          {app.type} · {app.fee === 'Paid' ? `Paid $${app.feeAmount}` : 'Free'}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-3.5 pr-3 text-white">
+                      {app.kind === 'exhibition' ? (
+                        <>
+                          <div>{app.boothId} ({app.boothSize})</div>
+                          <div className="text-zinc-400">{formatDate(app.date)} · {app.timeSlot}</div>
+                        </>
+                      ) : (
+                        <>{app.preferredBooth} ({app.boothSize}){app.seats ? ` • ${app.seats} seats` : ''}</>
+                      )}
+                    </td>
                     <td className="py-3.5 pr-3"><StatusBadge status={app.status} /></td>
                     <td className="py-3.5 text-right space-x-2">
                       <button
                         type="button"
+                        disabled={app.status !== 'Pending' && app.kind === 'exhibition'}
                         onClick={() => reviewApplication(app.id, 'Approved', app.preferredBooth)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-200 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <Check className="w-3.5 h-3.5" /> Approve
                       </button>
                       <button
                         type="button"
+                        disabled={app.status !== 'Pending' && app.kind === 'exhibition'}
                         onClick={() => reviewApplication(app.id, 'Rejected')}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-200 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <X className="w-3.5 h-3.5" /> Reject
                       </button>
