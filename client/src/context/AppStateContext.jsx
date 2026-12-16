@@ -16,6 +16,38 @@ const BOOKMARKS_STORAGE_KEY = 'eventsphere_bookmarks';
 const EXPO_BOOKMARKS_KEY = 'eventsphere_expo_bookmarks';
 const REGISTRATIONS_KEY = 'eventsphere_registrations'; // { email: { expoId: paidAmount } }
 const WALLETS_KEY = 'eventsphere_wallets'; // { email: balance }
+const EXHIBITOR_PROFILES_KEY = 'eventsphere_exhibitor_profiles'; // { email: exhibitorProfile }
+
+// Demo exhibitor (Maya Chen) ka profile
+const DEFAULT_EXHIBITOR_PROFILE = {
+  companyName: 'Vanguard Robotics Corp',
+  tagline: 'Autonomous Warehouse & Assembly Cobots',
+  category: 'Industrial & Robotics',
+  website: 'https://vanguard-robotics.example.com',
+  country: 'Germany',
+  city: 'Munich',
+  description:
+    'Engineering precision 6-axis collaborative robots and vision-guided palletizing systems deployed across 400+ manufacturing plants worldwide.',
+  logoInitials: 'VR',
+  assignedBoothId: 'A-101',
+  documents: [
+    { id: 'doc-1', name: 'Trade_License_2026.pdf', type: 'Company Registration', status: 'Verified' },
+  ],
+};
+
+// Naye exhibitor ka profile (signup form se bharta hai)
+const BLANK_EXHIBITOR_PROFILE = {
+  companyName: '',
+  tagline: '',
+  category: '',
+  website: '',
+  country: '',
+  city: '',
+  description: '',
+  logoInitials: '',
+  assignedBoothId: null,
+  documents: [],
+};
 
 function readJson(key, fallback) {
   try {
@@ -124,23 +156,8 @@ export function AppStateProvider({ children }) {
     }
   });
 
-  // Exhibitor self-profile mock state (for Exhibitor Dashboard)
-  const [exhibitorProfile, setExhibitorProfile] = useState({
-    companyName: 'Vanguard Robotics Corp',
-    tagline: 'Autonomous Warehouse & Assembly Cobots',
-    category: 'Industrial & Robotics',
-    website: 'https://vanguard-robotics.example.com',
-    description:
-      'Engineering precision 6-axis collaborative robots and vision-guided palletizing systems deployed across 400+ manufacturing plants worldwide.',
-    logoInitials: 'VR',
-    assignedBoothId: 'A-101',
-    products: INITIAL_EXHIBITORS[0].products,
-    staff: INITIAL_EXHIBITORS[0].staff,
-    documents: [
-      { id: 'doc-1', name: 'Trade_License_2026.pdf', type: 'Business License', status: 'Verified' },
-      { id: 'doc-2', name: 'Electrical_Load_Spec.pdf', type: 'Safety & Power', status: 'Verified' },
-    ],
-  });
+  // Exhibitor profiles: har exhibitor ka apna profile, email se save hota hai
+  const [exhibitorProfiles, setExhibitorProfiles] = useState(() => readJson(EXHIBITOR_PROFILES_KEY, {}));
 
   const [messages, setMessages] = useState([
     {
@@ -180,12 +197,30 @@ export function AppStateProvider({ children }) {
 
   useEffect(() => writeJson(REGISTRATIONS_KEY, registrations), [registrations]);
   useEffect(() => writeJson(WALLETS_KEY, wallets), [wallets]);
+  useEffect(() => writeJson(EXHIBITOR_PROFILES_KEY, exhibitorProfiles), [exhibitorProfiles]);
   useEffect(() => writeJson(EXPO_BOOKMARKS_KEY, bookmarkedExpoIds), [bookmarkedExpoIds]);
 
   const userKey = user ? norm(user.email) : null;
   const myRegistrations = (userKey && registrations[userKey]) || {};
   const registeredExpoIds = Object.keys(myRegistrations);
   const walletBalance = userKey ? wallets[userKey] ?? WALLET_START : 0;
+
+  // Signed-in exhibitor ka profile
+  const exhibitorProfile = (userKey && exhibitorProfiles[userKey]) || DEFAULT_EXHIBITOR_PROFILE;
+
+  const setExhibitorProfile = (updater) => {
+    if (!userKey) return;
+    setExhibitorProfiles((map) => {
+      const prev = map[userKey] || DEFAULT_EXHIBITOR_PROFILE;
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      return { ...map, [userKey]: next };
+    });
+  };
+
+  /** Signup ke waqt call hota hai (email explicitly dete hain kyunke user abhi set ho raha hota hai). */
+  const createExhibitorProfile = (email, data) => {
+    setExhibitorProfiles((map) => ({ ...map, [norm(email)]: { ...BLANK_EXHIBITOR_PROFILE, ...data } }));
+  };
 
   // Seats left = total - pehle se booked - is browser ke registrations
   const getSeatsLeft = (expo) => {
@@ -289,6 +324,7 @@ export function AppStateProvider({ children }) {
       };
       setRegistrations(move);
       setWallets(move);
+      setExhibitorProfiles(move);
     }
     setUser(profile);
     setUsers((prev) =>
@@ -555,6 +591,7 @@ export function AppStateProvider({ children }) {
         toggleBookmarkSession,
         exhibitorProfile,
         setExhibitorProfile,
+        createExhibitorProfile,
         messages,
         sendExhibitorMessage,
         users,

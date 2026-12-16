@@ -23,6 +23,7 @@ export default function DashboardLayout({
   defaultDisplayName = 'Ravi Shankar',
   defaultRoleSubtitle = 'Event Organiser',
   navItems,
+  bottomNavItems = [],
   activeTab,
   onSelectTab,
   searchQuery = '',
@@ -165,6 +166,36 @@ export default function DashboardLayout({
 
         {/* Bottom Promo & Portal Switch Footer */}
         <div className="p-4 space-y-3 border-t border-white/10">
+          {/* Pinned links (Profile, Settings) */}
+          {bottomNavItems.length > 0 && (
+            <nav className="space-y-1" aria-label="Account Navigation">
+              {bottomNavItems.map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectTab(item.id);
+                      setSidebarOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-[13.5px] font-medium transition-all cursor-pointer ${
+                      active
+                        ? isLuxe
+                          ? 'bg-[#D4AF37]/[0.09] text-[#F5E6C8]'
+                          : 'bg-[#477BFF]/[0.12] text-white'
+                        : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+
           <div
             className={`rounded-2xl border p-3.5 relative overflow-hidden ${
               isLuxe
@@ -185,7 +216,7 @@ export default function DashboardLayout({
             </p>
             <button
               type="button"
-              onClick={() => onSelectTab(navItems[navItems.length - 1]?.id || 'settings')}
+              onClick={() => onSelectTab((bottomNavItems.length ? bottomNavItems : navItems)[(bottomNavItems.length || navItems.length) - 1]?.id || 'settings')}
               className={`mt-3 w-full py-2 rounded-xl text-xs font-semibold cursor-pointer ${theme.primaryBtnClass}`}
             >
               {isLuxe ? 'Upgrade Plan' : 'Upgrade Now'}

@@ -6,38 +6,46 @@ import LiveTicker from './LiveTicker';
 import Masthead from './Masthead';
 import StandBuilder from './StandBuilder';
 
+const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+
 export default function ExhibitorHome({ name, onNavigate }) {
-  const { exhibitorProfile, messages, booths } = useAppState();
-  const boothId = exhibitorProfile.assignedBoothId || 'A-101';
-  const zone = booths.find((b) => b.id === boothId)?.zone || 'North Wing';
-  const products = exhibitorProfile.products || [];
+  const { user, exhibitorProfile, messages, booths, applications } = useAppState();
+  const boothId = exhibitorProfile.assignedBoothId || 'TBA';
+  const hasBooth = Boolean(exhibitorProfile.assignedBoothId);
+  const zone = hasBooth ? booths.find((b) => b.id === boothId)?.zone || 'North Wing' : 'Awaiting assignment';
+
+  const myApps = applications.filter((a) => same(a.email, user?.email));
+  const approvedApps = myApps.filter((a) => a.status === 'Approved').length;
+  const docs = exhibitorProfile.documents || [];
+  const profileDone = Boolean(exhibitorProfile.tagline && exhibitorProfile.description && exhibitorProfile.website);
 
   // Order matches the layers the stand is built from: floor, walls, signage, pedestals, counter, lighting.
   const steps = [
-    { label: 'Booth confirmed on the floor plan', layer: 'Floor and carpet', done: Boolean(exhibitorProfile.assignedBoothId), tab: 'booths' },
-    { label: 'Company profile completed', layer: 'Back walls and branding', done: true, tab: 'profile' },
-    { label: 'Compliance documents verified', layer: 'Signage with booth ID', done: true, tab: 'documents' },
-    { label: `Product showcase live (${products.length})`, layer: 'Product pedestals', done: products.length > 0, tab: 'products' },
-    { label: 'Issue the remaining staff passes', layer: 'Reception counter', done: false, tab: 'staff' },
+    { label: 'Booth confirmed on the floor plan', layer: 'Floor and carpet', done: hasBooth, tab: 'applications' },
+    { label: 'Company profile completed', layer: 'Back walls and branding', done: profileDone, tab: 'profile' },
+    { label: 'Registration document verified', layer: 'Signage with booth ID', done: docs.length > 0 && docs.every((d) => d.status === 'Verified'), tab: 'profile' },
+    { label: 'Expo application approved', layer: 'Product pedestals', done: approvedApps > 0, tab: 'applications' },
+    { label: 'Reply to the organizer desk', layer: 'Reception counter', done: messages.some((m) => m.fromMe), tab: 'messages' },
     { label: 'Confirm freight and rigging slot', layer: 'Lighting and power', done: false, tab: 'messages' },
   ];
   const done = steps.filter((s) => s.done).length;
   const ready = Math.round((done / steps.length) * 100);
 
-  const pool = useMemo(() => {
-    const out = [{ tone: 'ok', title: 'Lead scanned', meta: `Visitor badge · ${zone}` }];
-    products.forEach((p) => out.push({ tone: 'info', title: 'Product viewed', meta: p.name }));
-    out.push({ tone: 'ok', title: 'Brochure downloaded', meta: 'Company profile PDF' });
-    out.push({ tone: 'warn', title: 'Meeting requested', meta: 'Via organizer desk' });
-    return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [products.length, zone]);
+  const pool = useMemo(
+    () => [
+      { tone: 'ok', title: 'Lead scanned', meta: `Visitor badge · ${zone}` },
+      { tone: 'info', title: 'Profile viewed', meta: 'Public exhibitor directory' },
+      { tone: 'ok', title: 'Brochure downloaded', meta: 'Company profile PDF' },
+      { tone: 'warn', title: 'Meeting requested', meta: 'Via organizer desk' },
+    ],
+    [zone]
+  );
 
   const last = [...messages].reverse().find((m) => !m.fromMe);
 
   const tape = [
-    `Booth ${boothId} · ${zone}`,
-    `${products.length} product${products.length === 1 ? '' : 's'} live on your public page`,
+    hasBooth ? `Booth ${boothId} · ${zone}` : 'Booth will be assigned after approval',
+    `${myApps.length} expo application${myApps.length === 1 ? '' : 's'} submitted`,
     `${done} of ${steps.length} build steps complete`,
     'Setup opens Oct 17 · doors open Oct 18',
   ];
@@ -48,9 +56,9 @@ export default function ExhibitorHome({ name, onNavigate }) {
 
       <LedgerStrip
         items={[
-          { label: 'Your booth', value: boothId, sub: `${zone} · confirmed` },
+          { label: 'Your booth', value: boothId, sub: hasBooth ? `${zone} · confirmed` : zone },
           { label: 'Lead scans', value: 1420, bar: 71, sub: '+24% on last month' },
-          { label: 'Products live', value: products.length, sub: 'visible on the public page' },
+          { label: 'Applications', value: myApps.length, sub: `${approvedApps} approved` },
           { label: 'Booth ready', value: ready, suffix: '%', bar: ready, sub: `${done} of ${steps.length} steps done` },
         ]}
       />

@@ -65,7 +65,7 @@ function RoleChooser() {
 
 /** /get-started?role=exhibitor: company sign-up with registration document. */
 function ExhibitorSignup() {
-  const { register, submitExpoApplication, expos } = useAppState();
+  const { register, submitExpoApplication, createExhibitorProfile, expos } = useAppState();
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
@@ -123,6 +123,17 @@ function ExhibitorSignup() {
       return;
     }
     const knownExpo = expos.find((x) => x.id === form.expoId);
+    const categoryName = form.category === OTHER ? form.otherCategory.trim() : form.category;
+    // Signup form ki info exhibitor ke Profile page par dikhane ke liye save karo
+    createExhibitorProfile(form.email.trim(), {
+      companyName: form.organization.trim(),
+      website: form.website.trim(),
+      country: form.country.trim(),
+      city: form.city.trim(),
+      category: categoryName,
+      logoInitials: form.organization.trim().slice(0, 2).toUpperCase(),
+      documents: [{ id: `doc-${Date.now()}`, name: doc.name, type: 'Company Registration', status: 'Pending' }],
+    });
     submitExpoApplication({
       companyName: form.organization.trim(),
       contactName: form.fullName.trim(),

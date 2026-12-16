@@ -1,30 +1,16 @@
 import {
-  Activity,
-  ArrowRight,
-  BarChart3,
-  Building2,
-  Calendar,
   CheckCircle2,
   ClipboardCheck,
-  Clock,
-  FileUp,
-  Layers,
+  FileText,
   LayoutDashboard,
+  Lock,
   MessageSquare,
-  Package,
-  Plus,
   Send,
   Settings,
-  Sparkles,
-  Trash2,
-  Upload,
-  Users,
+  User,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import StatusBadge from '../../components/common/StatusBadge';
-import KpiSparklineCard from '../../components/dashboard/KpiSparklineCard';
-import PerformanceAreaChart from '../../components/dashboard/PerformanceAreaChart';
-import InteractiveFloorPlan from '../../components/floorplan/InteractiveFloorPlan';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import ExhibitorHome from '../../components/portal/ExhibitorHome';
 import { MAX_SEATS } from '../../config/seats';
@@ -32,40 +18,51 @@ import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import { EXHIBITION_CATEGORIES } from '../../data/mockData';
 
+// Main sidebar links
 const EXHIBITOR_NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'Overview' },
-  { id: 'profile', label: 'Company Profile', icon: Building2, group: 'Company' },
-  { id: 'products', label: 'Products & Services', icon: Package },
   { id: 'applications', label: 'Expo Applications', icon: ClipboardCheck, group: 'Expo' },
-  { id: 'booths', label: 'Booth Selection', icon: Layers },
-  { id: 'documents', label: 'Documents', icon: FileUp },
-  { id: 'staff', label: 'Staff & Passes', icon: Users },
   { id: 'messages', label: 'Messages', icon: MessageSquare, group: 'Communicate' },
-  { id: 'analytics', label: 'Booth Analytics', icon: BarChart3, group: 'Insights' },
-  { id: 'settings', label: 'Settings', icon: Settings, group: 'System' },
+];
+
+// Sidebar ke bottom mein pinned links
+const EXHIBITOR_BOTTOM_NAV = [
+  { id: 'profile', label: 'Profile', icon: User },
+  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 export default function ExhibitorDashboard() {
-  const { theme, themeId } = useTheme();
+  const { theme } = useTheme();
   const {
     user,
     expos,
-    booths,
     applications,
     submitExpoApplication,
     exhibitorProfile,
     setExhibitorProfile,
+    updateProfile,
     messages,
     sendExhibitorMessage,
   } = useAppState();
 
-  const isLuxe = themeId === 'midnightLuxe';
   const [activeTab, setActiveTab] = useState('dashboard');
   const [searchQuery, setSearchQuery] = useState('');
-  const [profileSaved, setProfileSaved] = useState(false);
 
-  const [newProduct, setNewProduct] = useState({ name: '', spec: '' });
-  const [newStaff, setNewStaff] = useState({ name: '', role: '' });
+  // Profile page: personal info aur company info ke alag drafts
+  const [personal, setPersonal] = useState({ name: user?.name || '', email: user?.email || '' });
+  const [personalMsg, setPersonalMsg] = useState(null); // { ok, text }
+  const [personalBusy, setPersonalBusy] = useState(false);
+  const [company, setCompany] = useState(exhibitorProfile);
+  const [companySaved, setCompanySaved] = useState(false);
+
+  useEffect(() => {
+    setPersonal({ name: user?.name || '', email: user?.email || '' });
+  }, [user?.name, user?.email]);
+
+  useEffect(() => {
+    setCompany(exhibitorProfile);
+  }, [exhibitorProfile]);
+
   const [appForm, setAppForm] = useState({
     expoId: expos[0]?.id || 'expo-1',
     preferredBooth: 'A-102',
@@ -77,43 +74,35 @@ export default function ExhibitorDashboard() {
   const [activeChannel, setActiveChannel] = useState('Organizer Desk');
   const [msgText, setMsgText] = useState('');
 
-  const assignedBooth = booths.find((b) => b.id === exhibitorProfile.assignedBoothId);
-  const spotlightExpo = expos[0];
   const firstName = (user?.name || 'Maya Chen').split(' ')[0];
+  const documents = exhibitorProfile.documents || [];
 
-  const handleSaveProfile = (e) => {
+  // Category list mein custom ("Other") category bhi dikhao
+  const categoryNames = EXHIBITION_CATEGORIES.map((c) => c.name);
+  if (company.category && !categoryNames.includes(company.category)) categoryNames.push(company.category);
+
+  const handleSavePersonal = async (e) => {
     e.preventDefault();
-    setProfileSaved(true);
-    setTimeout(() => setProfileSaved(false), 2500);
+    setPersonalBusy(true);
+    setPersonalMsg(null);
+    const res = await updateProfile(personal);
+    setPersonalBusy(false);
+    setPersonalMsg(res.ok ? { ok: true, text: 'Personal info saved.' } : { ok: false, text: res.error });
   };
 
-  const handleAddProduct = (e) => {
+  const handleSaveCompany = (e) => {
     e.preventDefault();
-    if (!newProduct.name.trim()) return;
+    // City aur country locked hain, sirf baqi fields save hoti hain
     setExhibitorProfile((prev) => ({
       ...prev,
-      products: [...prev.products, { ...newProduct }],
+      companyName: company.companyName,
+      tagline: company.tagline,
+      category: company.category,
+      website: company.website,
+      description: company.description,
     }));
-    setNewProduct({ name: '', spec: '' });
-  };
-
-  const handleRemoveProduct = (idx) => {
-    setExhibitorProfile((prev) => ({
-      ...prev,
-      products: prev.products.filter((_, i) => i !== idx),
-    }));
-  };
-
-  const handleAddDocument = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setExhibitorProfile((prev) => ({
-      ...prev,
-      documents: [
-        ...prev.documents,
-        { id: `doc-${Date.now()}`, name: file.name, type: 'Compliance Upload', status: 'Pending' },
-      ],
-    }));
+    setCompanySaved(true);
+    setTimeout(() => setCompanySaved(false), 2500);
   };
 
   const handleApplyExpo = (e) => {
@@ -122,8 +111,8 @@ export default function ExhibitorDashboard() {
     const result = submitExpoApplication({
       seats: Number(appForm.seats),
       companyName: exhibitorProfile.companyName,
-      contactName: exhibitorProfile.staff[0]?.name || 'Booth Lead',
-      email: 'expo@vanguard-robotics.example.com',
+      contactName: user?.name || 'Booth Lead',
+      email: user?.email || '',
       category: exhibitorProfile.category,
       expoId: targetExpo.id,
       expoName: targetExpo.title,
@@ -135,16 +124,6 @@ export default function ExhibitorDashboard() {
     if (result.ok) setAppForm((prev) => ({ ...prev, seats: '', notes: '' }));
   };
 
-  const handleAddStaff = (e) => {
-    e.preventDefault();
-    if (!newStaff.name.trim()) return;
-    setExhibitorProfile((prev) => ({
-      ...prev,
-      staff: [...prev.staff, { ...newStaff }],
-    }));
-    setNewStaff({ name: '', role: '' });
-  };
-
   const handleSendMessage = (e) => {
     e.preventDefault();
     if (!msgText.trim()) return;
@@ -152,166 +131,202 @@ export default function ExhibitorDashboard() {
     setMsgText('');
   };
 
+  const labelCls = 'block text-xs font-medium text-zinc-300 mb-1.5';
+  const inputCls = `w-full px-4 py-2.5 rounded-xl text-sm border ${theme.inputClass}`;
+  const lockedCls = `${inputCls} opacity-60 cursor-not-allowed`;
+
   return (
     <DashboardLayout
       roleTitle="Exhibitor Portal"
       defaultDisplayName="Maya Chen"
       defaultRoleSubtitle={exhibitorProfile.companyName}
       navItems={EXHIBITOR_NAV}
+      bottomNavItems={EXHIBITOR_BOTTOM_NAV}
       activeTab={activeTab}
       onSelectTab={setActiveTab}
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
     >
-      {/* ===================================================================== */}
-      {/* TAB 1: EXHIBITOR OVERVIEW DASHBOARD (Matches Screenshot Layout)       */}
-      {/* ===================================================================== */}
+      {/* TAB: DASHBOARD */}
       {activeTab === 'dashboard' && <ExhibitorHome name={firstName} onNavigate={setActiveTab} />}
 
-      {/* TAB 2: COMPANY PROFILE */}
+      {/* TAB: PROFILE (personal info + company info + registration document) */}
       {activeTab === 'profile' && (
-        <form onSubmit={handleSaveProfile} className={`rounded-2xl border p-6 sm:p-8 space-y-5 ${theme.cardClass}`}>
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
-            <div className="flex items-center gap-4">
-              <img
-                src="/images/hero-auditorium.jpg"
-                alt={exhibitorProfile.companyName}
-                className={`w-16 h-16 rounded-2xl object-cover border ${
-                  isLuxe ? 'border-[#D4AF37]/50' : 'border-[#42D6C5]/50'
-                }`}
-              />
+        <div className="space-y-6">
+          {/* Personal information: editable */}
+          <form onSubmit={handleSavePersonal} className={`rounded-2xl border p-6 sm:p-8 space-y-5 ${theme.cardClass}`}>
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
+              <div className="flex items-center gap-4">
+                <img
+                  src="/images/avatar-ravi.jpg"
+                  alt={user?.name || 'Profile'}
+                  className="w-16 h-16 rounded-2xl object-cover border border-white/20"
+                />
+                <div>
+                  <h2 className="text-xl font-bold text-white">Personal Information</h2>
+                  <p className="text-xs text-zinc-400">Your own account details. You can edit these.</p>
+                </div>
+              </div>
+              {personalMsg && (
+                <span
+                  className={`inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border ${
+                    personalMsg.ok
+                      ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/35'
+                      : 'text-rose-300 bg-rose-500/15 border-rose-500/35'
+                  }`}
+                >
+                  {personalMsg.ok && <CheckCircle2 className="w-4 h-4" />} {personalMsg.text}
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <h2 className="text-xl font-bold text-white">{exhibitorProfile.companyName}</h2>
-                <p className="text-xs text-zinc-400">Company Logo, Banner & Public Directory Profile</p>
+                <label className={labelCls}>Full Name</label>
+                <input
+                  type="text"
+                  required
+                  value={personal.name}
+                  onChange={(e) => setPersonal((p) => ({ ...p, name: e.target.value }))}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Email Address</label>
+                <input
+                  type="email"
+                  required
+                  value={personal.email}
+                  onChange={(e) => setPersonal((p) => ({ ...p, email: e.target.value }))}
+                  className={inputCls}
+                />
               </div>
             </div>
-            {profileSaved && (
-              <span className="inline-flex items-center gap-1.5 text-xs text-emerald-300 bg-emerald-500/15 border border-emerald-500/35 px-3 py-1.5 rounded-full">
-                <CheckCircle2 className="w-4 h-4" /> Profile Saved
-              </span>
-            )}
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5">Company Name</label>
-              <input
-                type="text"
-                value={exhibitorProfile.companyName}
-                onChange={(e) => setExhibitorProfile((p) => ({ ...p, companyName: e.target.value }))}
-                className={`w-full px-4 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5">Tagline</label>
-              <input
-                type="text"
-                value={exhibitorProfile.tagline}
-                onChange={(e) => setExhibitorProfile((p) => ({ ...p, tagline: e.target.value }))}
-                className={`w-full px-4 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5">Industry Category</label>
-              <select
-                value={exhibitorProfile.category}
-                onChange={(e) => setExhibitorProfile((p) => ({ ...p, category: e.target.value }))}
-                className={`w-full px-4 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={personalBusy}
+                className={`px-6 py-2.5 rounded-full text-sm font-semibold cursor-pointer disabled:opacity-60 ${theme.primaryBtnClass}`}
               >
-                {EXHIBITION_CATEGORIES.map((c) => (
-                  <option key={c.id} value={c.name}>{c.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5">Website</label>
-              <input
-                type="url"
-                value={exhibitorProfile.website}
-                onChange={(e) => setExhibitorProfile((p) => ({ ...p, website: e.target.value }))}
-                className={`w-full px-4 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}
-              />
-            </div>
-            <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5">Description</label>
-              <textarea
-                rows={4}
-                value={exhibitorProfile.description}
-                onChange={(e) => setExhibitorProfile((p) => ({ ...p, description: e.target.value }))}
-                className={`w-full px-4 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-end">
-            <button type="submit" className={`px-6 py-2.5 rounded-full text-sm font-semibold cursor-pointer ${theme.primaryBtnClass}`}>
-              Save Company Profile
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* TAB 3: PRODUCTS & SERVICES */}
-      {activeTab === 'products' && (
-        <div className="space-y-6">
-          <form onSubmit={handleAddProduct} className={`rounded-2xl border p-6 grid grid-cols-1 md:grid-cols-12 gap-4 items-end ${theme.cardClass}`}>
-            <div className="md:col-span-4">
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5">Product / Service Name</label>
-              <input
-                type="text"
-                required
-                value={newProduct.name}
-                onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })}
-                placeholder="e.g., OptiPick Vision Controller"
-                className={`w-full px-4 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}
-              />
-            </div>
-            <div className="md:col-span-6">
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5">Specification</label>
-              <input
-                type="text"
-                required
-                value={newProduct.spec}
-                onChange={(e) => setNewProduct({ ...newProduct, spec: e.target.value })}
-                placeholder="Capabilities & throughput"
-                className={`w-full px-4 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}
-              />
-            </div>
-            <div className="md:col-span-2">
-              <button type="submit" className={`w-full py-2.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${theme.primaryBtnClass}`}>
-                <Plus className="w-4 h-4" /> Add Item
+                {personalBusy ? 'Saving...' : 'Save Personal Info'}
               </button>
             </div>
           </form>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {exhibitorProfile.products.map((prod, idx) => (
-              <div key={`${prod.name}-${idx}`} className={`rounded-2xl border overflow-hidden flex flex-col justify-between ${theme.cardClass}`}>
-                <img
-                  src={idx % 2 === 0 ? '/images/expo-keynote-arena.jpg' : '/images/expo-summit-hall.jpg'}
-                  alt={prod.name}
-                  className="w-full h-32 object-cover"
-                />
-                <div className="p-5 flex-1 flex flex-col justify-between">
-                  <div>
-                    <h3 className="text-base font-bold text-white">{prod.name}</h3>
-                    <p className={`text-xs mt-1.5 ${theme.textMutedClass}`}>{prod.spec}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveProduct(idx)}
-                    className="mt-4 inline-flex items-center gap-1 text-xs text-rose-300 hover:text-rose-200 cursor-pointer self-end"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" /> Remove
-                  </button>
-                </div>
+          {/* Company information: city & country locked */}
+          <form onSubmit={handleSaveCompany} className={`rounded-2xl border p-6 sm:p-8 space-y-5 ${theme.cardClass}`}>
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
+              <div>
+                <h2 className="text-xl font-bold text-white">Company Information</h2>
+                <p className="text-xs text-zinc-400">Shown on your public exhibitor profile. City and country cannot be changed.</p>
               </div>
-            ))}
-          </div>
+              {companySaved && (
+                <span className="inline-flex items-center gap-1.5 text-xs text-emerald-300 bg-emerald-500/15 border border-emerald-500/35 px-3 py-1.5 rounded-full">
+                  <CheckCircle2 className="w-4 h-4" /> Company Info Saved
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className={labelCls}>Company Name</label>
+                <input
+                  type="text"
+                  value={company.companyName}
+                  onChange={(e) => setCompany((p) => ({ ...p, companyName: e.target.value }))}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Tagline</label>
+                <input
+                  type="text"
+                  value={company.tagline}
+                  onChange={(e) => setCompany((p) => ({ ...p, tagline: e.target.value }))}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Industry Category</label>
+                <select
+                  value={company.category}
+                  onChange={(e) => setCompany((p) => ({ ...p, category: e.target.value }))}
+                  className={inputCls}
+                >
+                  {categoryNames.map((name) => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>Website</label>
+                <input
+                  type="text"
+                  value={company.website}
+                  onChange={(e) => setCompany((p) => ({ ...p, website: e.target.value }))}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={`${labelCls} inline-flex items-center gap-1.5`}>
+                  Country <Lock className="w-3 h-3 text-zinc-500" />
+                </label>
+                <input type="text" value={exhibitorProfile.country || ''} readOnly disabled className={lockedCls} />
+              </div>
+              <div>
+                <label className={`${labelCls} inline-flex items-center gap-1.5`}>
+                  City <Lock className="w-3 h-3 text-zinc-500" />
+                </label>
+                <input type="text" value={exhibitorProfile.city || ''} readOnly disabled className={lockedCls} />
+              </div>
+              <div className="md:col-span-2">
+                <label className={labelCls}>Description</label>
+                <textarea
+                  rows={4}
+                  value={company.description}
+                  onChange={(e) => setCompany((p) => ({ ...p, description: e.target.value }))}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button type="submit" className={`px-6 py-2.5 rounded-full text-sm font-semibold cursor-pointer ${theme.primaryBtnClass}`}>
+                Save Company Info
+              </button>
+            </div>
+          </form>
+
+          {/* Registration document submitted in the Become an Exhibitor form */}
+          <section className={`rounded-2xl border p-6 sm:p-8 space-y-4 ${theme.cardClass}`}>
+            <div>
+              <h2 className="text-xl font-bold text-white">Registration Document</h2>
+              <p className="text-xs text-zinc-400">Uploaded when you signed up as an exhibitor.</p>
+            </div>
+            {documents.length === 0 ? (
+              <p className={`text-sm ${theme.textMutedClass}`}>No document on file.</p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {documents.map((doc) => (
+                  <div key={doc.id} className="p-4 rounded-xl bg-black/25 border border-white/10 flex items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <FileText className={`w-4 h-4 shrink-0 ${theme.accentTextClass}`} />
+                      <div className="min-w-0">
+                        <div className="font-semibold text-white truncate">{doc.name}</div>
+                        <div className="text-zinc-400">{doc.type}</div>
+                      </div>
+                    </div>
+                    <StatusBadge status={doc.status} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
       )}
 
-      {/* TAB 4: EXPO APPLICATIONS */}
+      {/* TAB: EXPO APPLICATIONS */}
       {activeTab === 'applications' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <form onSubmit={handleApplyExpo} className={`lg:col-span-5 rounded-2xl border p-6 space-y-4 ${theme.cardClass}`}>
@@ -405,80 +420,7 @@ export default function ExhibitorDashboard() {
         </div>
       )}
 
-      {/* TAB 5: BOOTH SELECTION */}
-      {activeTab === 'booths' && <InteractiveFloorPlan mode="exhibitor" />}
-
-      {/* TAB 6: DOCUMENTS */}
-      {activeTab === 'documents' && (
-        <div className={`rounded-2xl border p-6 space-y-4 ${theme.cardClass}`}>
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-white">Document Submission & Verification</h2>
-            <label className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold cursor-pointer ${theme.primaryBtnClass}`}>
-              <Upload className="w-3.5 h-3.5" />
-              <span>Upload PDF</span>
-              <input type="file" className="hidden" onChange={handleAddDocument} />
-            </label>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {exhibitorProfile.documents.map((doc) => (
-              <div key={doc.id} className="p-4 rounded-xl bg-black/25 border border-white/10 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-3">
-                  <FileUp className={`w-4 h-4 ${theme.accentTextClass}`} />
-                  <div>
-                    <div className="font-semibold text-white">{doc.name}</div>
-                    <div className="text-zinc-400">{doc.type}</div>
-                  </div>
-                </div>
-                <StatusBadge status={doc.status} />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* TAB 7: STAFF */}
-      {activeTab === 'staff' && (
-        <div className={`rounded-2xl border p-6 space-y-4 ${theme.cardClass}`}>
-          <h2 className="text-lg font-bold text-white">Booth Staff Roster & Badges</h2>
-          <form onSubmit={handleAddStaff} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input
-              type="text"
-              required
-              value={newStaff.name}
-              onChange={(e) => setNewStaff({ ...newStaff, name: e.target.value })}
-              placeholder="Staff Full Name"
-              className={`px-3.5 py-2 rounded-xl text-xs border ${theme.inputClass}`}
-            />
-            <input
-              type="text"
-              required
-              value={newStaff.role}
-              onChange={(e) => setNewStaff({ ...newStaff, role: e.target.value })}
-              placeholder="Role / Title"
-              className={`px-3.5 py-2 rounded-xl text-xs border ${theme.inputClass}`}
-            />
-            <button type="submit" className={`py-2 rounded-xl text-xs font-semibold cursor-pointer ${theme.primaryBtnClass}`}>
-              Issue Staff Badge
-            </button>
-          </form>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {exhibitorProfile.staff.map((s, idx) => (
-              <div key={`${s.name}-${idx}`} className="p-3.5 rounded-xl bg-black/25 border border-white/10 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-3">
-                  <img src="/images/avatar-ravi.jpg" alt={s.name} className="w-9 h-9 rounded-full object-cover" />
-                  <div>
-                    <div className="font-semibold text-white">{s.name}</div>
-                    <div className="text-zinc-400">{s.role}</div>
-                  </div>
-                </div>
-                <StatusBadge status="Active" />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* TAB 8: MESSAGES */}
+      {/* TAB: MESSAGES */}
       {activeTab === 'messages' && (
         <div className={`rounded-2xl border p-6 flex flex-col justify-between min-h-[420px] ${theme.cardClass}`}>
           <div>
@@ -528,10 +470,7 @@ export default function ExhibitorDashboard() {
         </div>
       )}
 
-      {/* TAB 9: BOOTH ANALYTICS */}
-      {activeTab === 'analytics' && <PerformanceAreaChart title="Booth Visitor & Lead Scan Growth" />}
-
-      {/* TAB 10: SETTINGS */}
+      {/* TAB: SETTINGS */}
       {activeTab === 'settings' && (
         <div className={`rounded-2xl border p-6 space-y-3 ${theme.cardClass}`}>
           <h2 className="text-lg font-bold text-white">Exhibitor Portal Preferences</h2>
