@@ -6,6 +6,8 @@ import roccoAvatar from '../../assets/rocco-avatar.webp';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import { askRocco, ROCCO_IS_DEMO } from '../../services/rocco';
+import { ATTENTION, moodFor } from './reactions';
+import RoccoMascot from './RoccoMascot';
 import './rocco.css';
 
 const SUGGESTIONS = ['Upcoming events', 'Which events are free?', 'How many seats are left?', 'Workshop schedule'];
@@ -23,7 +25,8 @@ const POSE_MODULES = import.meta.glob('../../assets/rocco-poses/*.{webp,png,jpg,
 const ROCCO_POSES = Object.keys(POSE_MODULES)
   .sort()
   .map((k) => POSE_MODULES[k]);
-if (ROCCO_POSES.length === 0) ROCCO_POSES.push(roccoAvatar);
+const HAS_POSES = ROCCO_POSES.length > 0;
+if (!HAS_POSES) ROCCO_POSES.push(roccoAvatar);
 
 // Kitni der mein pose badle (ms). Reduced-motion chahne walon ke liye cycling band.
 const POSE_INTERVAL = 4500;
@@ -71,6 +74,10 @@ export default function RoccoChat() {
   const [messages, setMessages] = useState([]);
   const [busy, setBusy] = useState(false);
   const [lifted, setLifted] = useState(false);
+  const [reaction, setReaction] = useState(null); // aakhri jawab ka reaction
+  const [sleepy, setSleepy] = useState(false);
+  const [act, setAct] = useState({ step: -1, bubble: false });
+  const openedRef = useRef(false);
   const abortRef = useRef(null);
   const listRef = useRef(null);
   const inputRef = useRef(null);
@@ -85,9 +92,42 @@ export default function RoccoChat() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Chat band ho to har kuch second baad naya reaction
   useEffect(() => {
+    if (open) {
+      openedRef.current = true;
+      setAct((a) => ({ ...a, bubble: false }));
+      return undefined;
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    let hide;
+    const next = () => {
+      // Chat ek baar khul chuki ho to bubble baar baar nahi dikhate
+      setAct((a) => ({ step: a.step + 1, bubble: !openedRef.current }));
+      clearTimeout(hide);
+      hide = setTimeout(() => setAct((a) => ({ ...a, bubble: false })), 3800);
+    };
+    const first = setTimeout(next, 1500);
+    const loop = setInterval(next, 7000);
+    return () => {
+      clearTimeout(first);
+      clearTimeout(hide);
+      clearInterval(loop);
+    };
+  }, [open]);
+
+  // Der tak koi baat na ho to Rocco so jata hai
+  useEffect(() => {
+    setSleepy(false);
+    if (!open || busy) return undefined;
+    const timer = setTimeout(() => setSleepy(true), 30000);
+    return () => clearTimeout(timer);
+  }, [open, busy, input, messages]);
+
+  useEffect(() => {
+    if (!messages.length) return;
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
-  }, [messages, busy, open]);
+  }, [messages, busy, open, reaction]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -107,24 +147,27 @@ export default function RoccoChat() {
     setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: 'user', text: question }]);
     setInput('');
     setBusy(true);
+    setReaction(null);
     const controller = new AbortController();
     abortRef.current = controller;
     let reply;
     try {
       const res = await askRocco(question, { history, signal: controller.signal, expos, sessions, getSeatsLeft });
-      reply = { text: res.answer, sources: res.sources };
+      reply = { text: res.answer, sources: res.sources, mood: res.mood || moodFor(question, res) };
     } catch (err) {
       if (err.name === 'AbortError') return;
-      reply = { text: 'Sorry, I could not reach the server. Please try again.', error: true };
+      reply = { text: 'Sorry, I could not reach the server. Please try again.', error: true, mood: 'sad' };
     }
     setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: 'assistant', ...reply }]);
     setBusy(false);
+    setReaction(reply.mood);
   };
 
   const reset = () => {
     abortRef.current?.abort();
     setMessages([]);
     setBusy(false);
+    setReaction(null);
     setInput('');
   };
 
@@ -132,6 +175,10 @@ export default function RoccoChat() {
   const onSourceClick = () => window.matchMedia('(max-width: 639px), (max-height: 500px)').matches && setOpen(false);
 
   if (hidden) return null;
+
+  const mood = busy ? 'thinking' : input ? 'curious' : sleepy ? 'sleepy' : reaction || 'idle';
+  const attention = ATTENTION[act.step % ATTENTION.length];
+  const lastBotId = [...messages].reverse().find((m) => m.role === 'assistant')?.id;
 
   return (
     <div className={`rocco ${themeId === 'noirModern' ? 'rocco-noir' : 'rocco-luxe'}`}>
@@ -147,7 +194,7 @@ export default function RoccoChat() {
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
             <header className="rocco-head">
-              <RoccoPoseStage size={46} />
+              {HAS_POSES ? <RoccoPoseStage size={46} /> : <RoccoMascot head mood={mood} className="rocco-avatar" />}
               <div className="rocco-title">
                 <h2>Rocco</h2>
                 <p>EventSphere concierge</p>
@@ -162,7 +209,8 @@ export default function RoccoChat() {
 
             <div ref={listRef} className="rocco-list" data-lenis-prevent aria-live="polite">
               {!messages.length && (
-                <div className="rocco-welcome">
+                <div className="rocco-welcome has-hero">
+                  <RoccoMascot mood="hello" className="rocco-hero" />
                   <h3>
                     How may I <em>help you?</em>
                   </h3>
@@ -181,6 +229,7 @@ export default function RoccoChat() {
               {messages.map((m) => (
                 <div key={m.id} className={`rocco-msg ${m.role === 'user' ? 'is-user' : 'is-bot'} ${m.error ? 'is-error' : ''}`}>
                   <div className="rocco-bubble">{m.text}</div>
+                  {m.id === lastBotId && !busy && <RoccoMascot mood={sleepy ? 'sleepy' : m.mood} className="rocco-react" />}
                   {m.sources?.length > 0 && (
                     <div className="rocco-sources">
                       <span>Sources</span>
@@ -201,8 +250,9 @@ export default function RoccoChat() {
               ))}
 
               {busy && (
-                <div className="rocco-msg is-bot">
-                  <div className="rocco-bubble rocco-typing" aria-label="Rocco is typing">
+                <div className="rocco-msg is-bot rocco-thinking">
+                  <RoccoMascot mood="thinking" className="rocco-thinker" />
+                  <div className="rocco-bubble rocco-typing" aria-label="Rocco is thinking">
                     <i />
                     <i />
                     <i />
@@ -251,8 +301,20 @@ export default function RoccoChat() {
         aria-expanded={open}
         aria-label={open ? 'Close Rocco chat' : 'Chat with Rocco'}
       >
-        {open ? <X /> : <RoccoPoseStage size={42} />}
-        {!open && <span>Ask Rocco</span>}
+        {open ? (
+          <X />
+        ) : (
+          <>
+            {act.bubble && attention && (
+              <b key={act.step} className="rocco-hi">
+                {attention.text}
+              </b>
+            )}
+            {/* rocco-poses folder mein images hon to wo cycle hoti hain, warna animated mascot */}
+            {HAS_POSES ? <RoccoPoseStage size={64} /> : <RoccoMascot mood={attention?.mood} className="rocco-walker" />}
+            <span className="rocco-tag">Ask Rocco</span>
+          </>
+        )}
       </button>
     </div>
   );
