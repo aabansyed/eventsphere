@@ -7,7 +7,6 @@ const eventSchema = new mongoose.Schema(
     date: { type: String, required: true },
     location: { type: String, required: true },
     attendees: { type: String, default: '1.2K+' },
-    status: { type: String, enum: ['Upcoming', 'Live', 'Featured'], default: 'Upcoming' },
     description: { type: String, required: true },
   },
   { timestamps: true }

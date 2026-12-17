@@ -12,7 +12,6 @@ const fallbackEvents = [
     date: 'Oct 18–20, 2026',
     location: 'San Francisco & Virtual',
     attendees: '12,500+',
-    status: 'Featured',
     description: 'Connect with industry pioneers shaping enterprise AI, cloud infrastructure, and interactive platforms.',
   },
   {
@@ -22,7 +21,6 @@ const fallbackEvents = [
     date: 'Nov 04–06, 2026',
     location: 'London, UK',
     attendees: '8,400+',
-    status: 'Upcoming',
     description: 'Three days of executive keynotes, exhibitor showcases, and high-growth B2B networking.',
   },
   {
@@ -32,7 +30,6 @@ const fallbackEvents = [
     date: 'Dec 02–03, 2026',
     location: 'Tokyo, Japan',
     attendees: '5,900+',
-    status: 'Live',
     description: 'Explore spatial interfaces, experiential branding, and digital event production at scale.',
   },
 ];

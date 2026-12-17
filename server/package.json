@@ -1,3 +1,4 @@
+
 {
   "name": "eventsphere-server",
   "version": "1.0.0",
@@ -11,6 +12,9 @@
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
     "express": "^5.1.0",
-    "mongoose": "^8.14.0"
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "mongoose": "^8.14.0",
+    "nodemailer": "^10.6.7"
   }
 }
