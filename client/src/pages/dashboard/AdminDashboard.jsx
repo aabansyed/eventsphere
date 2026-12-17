@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   Inbox,
   LayoutDashboard,
+  MessageSquare,
   Settings,
   ShieldCheck,
   UserCheck,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import AdminEventsPanel from '../../components/admin/AdminEventsPanel';
+import AdminMessagesPanel from '../../components/admin/AdminMessagesPanel';
 import AttendeesPanel from '../../components/admin/AttendeesPanel';
 import ContactLeadsPanel from '../../components/admin/ContactLeadsPanel';
 import ExhibitionRequestPanel from '../../components/admin/ExhibitionRequestPanel';
@@ -32,13 +34,14 @@ const ADMIN_NAV = [
   { id: 'exhibitor-requests', label: 'Exhibitor Requests', icon: UserCheck },
   { id: 'attendees', label: 'Attendees', icon: Users },
   { id: 'leads', label: 'Contact Leads', icon: Inbox },
+  { id: 'messages', label: 'Messages', icon: MessageSquare },
   { id: 'applications', label: 'Exhibition Request', icon: ClipboardCheck },
   { id: 'settings', label: 'Settings', icon: Settings, group: 'System' },
 ];
 
 export default function AdminDashboard() {
   const { theme } = useTheme();
-  const { user, applications, tickets, resolveTicket, addNotification, contactLeads } = useAppState();
+  const { user, applications, tickets, resolveTicket, addNotification, contactLeads, adminUnreadChats } = useAppState();
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [searchQuery, setSearchQuery] = useState('');
@@ -60,6 +63,7 @@ export default function AdminDashboard() {
     applications: pendingExhibitions,
     'exhibitor-requests': pendingRequests,
     leads: unreadLeads,
+    messages: adminUnreadChats,
   };
   const navItems = ADMIN_NAV.map((i) => (badges[i.id] > 0 ? { ...i, badge: badges[i.id] } : i));
 
@@ -168,6 +172,9 @@ export default function AdminDashboard() {
       {/* TAB 4b: CONTACT LEADS                                                 */}
       {/* ===================================================================== */}
       {activeTab === 'leads' && <ContactLeadsPanel />}
+
+      {/* TAB 4c: MESSAGES (chat with exhibitors) */}
+      {activeTab === 'messages' && <AdminMessagesPanel />}
 
       {/* ===================================================================== */}
       {/* TAB 5: EXHIBITION REQUEST (Register Exhibition requests)              */}

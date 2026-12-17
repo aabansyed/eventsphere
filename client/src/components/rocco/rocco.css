@@ -101,3 +101,13 @@
   .rocco-launcher span, .rocco-launcher.is-open { display: none; }
   .rocco-inputwrap textarea { font-size: 16px; } /* iOS zoom rokne ke liye */
 }
+/* Pose-cycling avatar: stacked frames crossfade into each other */
+.rocco-pose-stage { position: relative; flex: none; }
+.rocco-pose-stage img { position: absolute; inset: 0; }
+.rocco-launcher .rocco-pose-stage { width: 42px; height: 42px; }
+.rocco-head .rocco-pose-stage { width: 46px; height: 46px; }
+.rocco-head .rocco-pose-stage img { border-radius: 14px; border: 1px solid var(--r-line); background: radial-gradient(circle at 50% 35%, var(--r-glow), #0d0d10 75%); object-fit: cover; }
+.rocco-launcher .rocco-pose-stage img { border-radius: 50%; background: #0d0d10; object-fit: cover; }
+@media (prefers-reduced-motion: reduce) {
+  .rocco-pose-stage img { transition: none !important; }
+}

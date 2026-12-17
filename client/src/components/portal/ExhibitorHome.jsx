@@ -1,3 +1,4 @@
+import { chatKey, chatTime } from '../../utils/chat';
 import { useMemo } from 'react';
 import { ArrowRight } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
@@ -11,7 +12,7 @@ import StandBuilder from './StandBuilder';
 const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 
 export default function ExhibitorHome({ name, onNavigate }) {
-  const { user, exhibitorProfile, messages, booths, applications } = useAppState();
+  const { user, exhibitorProfile, messages, conversations, booths, applications } = useAppState();
   const myApps = applications.filter((a) => same(a.email, user?.email));
   const myExhibitions = myApps.filter((a) => a.kind === 'exhibition');
   const approvedExhibitions = myExhibitions.filter((a) => a.status === 'Approved');
@@ -30,7 +31,7 @@ export default function ExhibitorHome({ name, onNavigate }) {
     { label: 'Company profile completed', layer: 'Back walls and branding', done: profileDone, tab: 'profile' },
     { label: 'Registration document verified', layer: 'Signage with booth ID', done: docs.length > 0 && docs.every((d) => d.status === 'Verified'), tab: 'profile' },
     { label: 'Exhibition approved and published', layer: 'Product pedestals', done: approvedApps > 0, tab: 'exhibitions' },
-    { label: 'Reply to the organizer desk', layer: 'Reception counter', done: messages.some((m) => m.fromMe), tab: 'messages' },
+    { label: 'Reply to the organizer desk', layer: 'Reception counter', done: (conversations[chatKey(user?.email)] || []).some((m) => m.from === 'exhibitor') || messages.some((m) => m.fromMe), tab: 'messages' },
     { label: 'Confirm freight and rigging slot', layer: 'Lighting and power', done: false, tab: 'messages' },
   ];
   const done = steps.filter((s) => s.done).length;
@@ -46,7 +47,10 @@ export default function ExhibitorHome({ name, onNavigate }) {
     [zone]
   );
 
-  const last = [...messages].reverse().find((m) => !m.fromMe);
+  const fromOrganizer = [...(conversations[chatKey(user?.email)] || [])].reverse().find((m) => m.from === 'admin');
+  const last = fromOrganizer
+    ? { text: fromOrganizer.text, sender: fromOrganizer.sender, time: chatTime(fromOrganizer.at) }
+    : [...messages].reverse().find((m) => !m.fromMe);
 
   const tape = [
     hasBooth ? `Booth ${boothId} · ${zone}` : 'Register an exhibition to reserve a booth',

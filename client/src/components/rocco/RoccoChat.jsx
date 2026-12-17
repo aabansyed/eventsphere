@@ -13,6 +13,55 @@ const SUGGESTIONS = ['Upcoming events', 'Which events are free?', 'How many seat
 // Chat sirf attendee website par; auth aur dashboard pages par nahi
 const HIDDEN_ON = ['/dashboard', '/signin', '/get-started', '/register'];
 
+// Rocco ki har pose yahan se khud-ba-khud mil jati hai — naya pose add karna ho to bas
+// `../../assets/rocco-poses/` folder mein ek nayi webp/png file daal do (background transparent/
+// cutout, rocco-avatar.webp jaisi), code mein kuch badalne ki zaroorat nahi.
+const POSE_MODULES = import.meta.glob('../../assets/rocco-poses/*.{webp,png,jpg,jpeg}', {
+  eager: true,
+  import: 'default',
+});
+const ROCCO_POSES = Object.keys(POSE_MODULES)
+  .sort()
+  .map((k) => POSE_MODULES[k]);
+if (ROCCO_POSES.length === 0) ROCCO_POSES.push(roccoAvatar);
+
+// Kitni der mein pose badle (ms). Reduced-motion chahne walon ke liye cycling band.
+const POSE_INTERVAL = 4500;
+const prefersReducedMotion =
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function useRoccoPose() {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    if (ROCCO_POSES.length < 2 || prefersReducedMotion) return undefined;
+    const id = setInterval(() => setIndex((i) => (i + 1) % ROCCO_POSES.length), POSE_INTERVAL);
+    return () => clearInterval(id);
+  }, []);
+  return ROCCO_POSES[index];
+}
+
+// Ek pose se doosri pose mein crossfade (dono image ek dusre ke upar fade hoti hain)
+function RoccoPoseStage({ className, size, alt }) {
+  const pose = useRoccoPose();
+  return (
+    <span className={`rocco-pose-stage ${className || ''}`}>
+      <AnimatePresence initial={false}>
+        <motion.img
+          key={pose}
+          src={pose}
+          alt={alt || ''}
+          width={size}
+          height={size}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.55, ease: 'easeInOut' }}
+        />
+      </AnimatePresence>
+    </span>
+  );
+}
+
 export default function RoccoChat() {
   const { themeId } = useTheme();
   const { expos, sessions, getSeatsLeft } = useAppState();
@@ -98,7 +147,7 @@ export default function RoccoChat() {
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
             <header className="rocco-head">
-              <img className="rocco-avatar" src={roccoAvatar} alt="" width="46" height="46" />
+              <RoccoPoseStage size={46} />
               <div className="rocco-title">
                 <h2>Rocco</h2>
                 <p>EventSphere concierge</p>
@@ -202,7 +251,7 @@ export default function RoccoChat() {
         aria-expanded={open}
         aria-label={open ? 'Close Rocco chat' : 'Chat with Rocco'}
       >
-        {open ? <X /> : <img src={roccoAvatar} alt="" width="42" height="42" />}
+        {open ? <X /> : <RoccoPoseStage size={42} />}
         {!open && <span>Ask Rocco</span>}
       </button>
     </div>

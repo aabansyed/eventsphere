@@ -10,7 +10,7 @@ import {
   Settings,
   User,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import StatusBadge from '../../components/common/StatusBadge';
 import DashboardLayout from '../../components/layout/DashboardLayout';
@@ -19,6 +19,7 @@ import RegisterExhibitionModal from '../../components/portal/RegisterExhibitionM
 import { formatDate } from '../../config/exhibitions';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
+import { chatKey, chatTime } from '../../utils/chat';
 import { clean, rateLimit, validateText, validateWebsite } from '../../utils/validation';
 import { EXHIBITION_CATEGORIES } from '../../data/mockData';
 
@@ -45,6 +46,10 @@ export default function ExhibitorDashboard() {
     updateProfile,
     messages,
     sendExhibitorMessage,
+    conversations,
+    sendChat,
+    markChatRead,
+    myUnreadChats,
   } = useAppState();
 
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -68,6 +73,31 @@ export default function ExhibitorDashboard() {
   const [registerOpen, setRegisterOpen] = useState(false);
   const [activeChannel, setActiveChannel] = useState('Organizer Desk');
   const [msgText, setMsgText] = useState('');
+  const chatScrollRef = useRef(null);
+
+  // Organizer Desk is a real shared thread (the organizer sees it in Admin > Messages).
+  const myKey = chatKey(user?.email);
+  const organizerThread = (conversations[myKey] || []).map((m) => ({
+    id: m.id,
+    sender: m.from === 'admin' ? m.sender : exhibitorProfile.companyName,
+    text: m.text,
+    time: chatTime(m.at),
+    fromMe: m.from === 'exhibitor',
+    seen: Boolean(m.readAt),
+  }));
+  const threadMessages = activeChannel === 'Organizer Desk' ? organizerThread : messages.filter((m) => m.channel === activeChannel);
+
+  useEffect(() => {
+    if (activeTab === 'messages' && activeChannel === 'Organizer Desk' && myKey) markChatRead(myKey, 'exhibitor');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, activeChannel, conversations, myKey]);
+
+  useEffect(() => {
+    const el = chatScrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [threadMessages.length, activeChannel, activeTab]);
+
+  const navItems = EXHIBITOR_NAV.map((i) => (i.id === 'messages' && myUnreadChats > 0 ? { ...i, badge: myUnreadChats } : i));
 
   const firstName = (user?.name || 'Maya Chen').split(' ')[0];
   const myExhibitions = applications.filter(
@@ -120,7 +150,11 @@ export default function ExhibitorDashboard() {
       window.alert(invalid || 'You are sending messages too quickly. Please wait a minute.');
       return;
     }
-    sendExhibitorMessage(activeChannel, clean(msgText));
+    if (activeChannel === 'Organizer Desk') {
+      sendChat({ exhibitorKey: myKey, from: 'exhibitor', sender: exhibitorProfile.companyName, text: clean(msgText) });
+    } else {
+      sendExhibitorMessage(activeChannel, clean(msgText));
+    }
     setMsgText('');
   };
 
@@ -133,7 +167,7 @@ export default function ExhibitorDashboard() {
       roleTitle="Exhibitor Portal"
       defaultDisplayName="Maya Chen"
       defaultRoleSubtitle={exhibitorProfile.companyName}
-      navItems={EXHIBITOR_NAV}
+      navItems={navItems}
       bottomNavItems={EXHIBITOR_BOTTOM_NAV}
       activeTab={activeTab}
       onSelectTab={setActiveTab}
@@ -404,10 +438,11 @@ export default function ExhibitorDashboard() {
                 <option>Neighbor: Kinetix Cloud Security (A6)</option>
               </select>
             </div>
-            <div className="py-4 space-y-3 max-h-64 overflow-y-auto">
-              {messages
-                .filter((m) => m.channel === activeChannel)
-                .map((m) => (
+            <div ref={chatScrollRef} className="py-4 space-y-3 max-h-64 overflow-y-auto">
+              {threadMessages.length === 0 && (
+                <p className="text-xs text-zinc-500 text-center py-6">No messages yet. Say hello to start the conversation.</p>
+              )}
+              {threadMessages.map((m) => (
                   <div
                     key={m.id}
                     className={`p-3.5 rounded-2xl text-xs max-w-[80%] ${
@@ -418,7 +453,12 @@ export default function ExhibitorDashboard() {
                       <span>{m.sender}</span>
                       <span>{m.time}</span>
                     </div>
-                    <p>{m.text}</p>
+                    <p className="whitespace-pre-wrap break-words">{m.text}</p>
+                    {m.fromMe && activeChannel === 'Organizer Desk' && (
+                      <div className={`text-[10px] mt-1 text-right ${m.seen ? 'text-cyan-300 font-semibold' : 'opacity-60'}`}>
+                        {m.seen ? '✓✓ Seen' : '✓ Delivered'}
+                      </div>
+                    )}
                   </div>
                 ))}
             </div>

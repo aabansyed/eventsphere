@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   INITIAL_APPLICATIONS,
   INITIAL_BOOTHS,
@@ -21,6 +21,7 @@ const REGISTRATIONS_KEY = 'eventsphere_registrations'; // { email: { expoId: pai
 const WALLETS_KEY = 'eventsphere_wallets'; // { email: balance }
 const EXHIBITOR_PROFILES_KEY = 'eventsphere_exhibitor_profiles'; // { email: exhibitorProfile }
 const CONTACT_LEADS_KEY = 'eventsphere_contact_leads';
+const CHATS_KEY = 'eventsphere_chats'; // { [exhibitorEmail]: Message[] } shared by organizer + exhibitor portals
 
 // Users ka status ab teen hi: Approved / Pending / Rejected (purane 'Active' / 'Pending Review' convert ho jate hain)
 const normalizeUserStatus = (st) => (st === 'Active' ? 'Approved' : st === 'Pending Review' ? 'Pending' : st || 'Approved');
@@ -55,6 +56,26 @@ const BLANK_EXHIBITOR_PROFILE = {
   assignedBoothId: null,
   documents: [],
 };
+
+
+// Organizer <-> exhibitor conversations. One thread per exhibitor, keyed by the exhibitor's email.
+// Message: { id, from: 'admin' | 'exhibitor', sender, text, at (ISO), readAt (ISO | null) }
+function seedChats() {
+  const at = new Date();
+  at.setHours(10, 20, 0, 0);
+  return {
+    'expo@vanguard-robotics.example.com': [
+      {
+        id: 'seed-1',
+        from: 'admin',
+        sender: 'Marcus Sterling (Organizer)',
+        text: 'Your 3-phase 63A floor power drop at Booth A1 is scheduled for Oct 17 morning.',
+        at: at.toISOString(),
+        readAt: null,
+      },
+    ],
+  };
+}
 
 function readJson(key, fallback) {
   try {
@@ -209,7 +230,102 @@ export function AppStateProvider({ children }) {
   useEffect(() => writeJson(EXHIBITOR_PROFILES_KEY, exhibitorProfiles), [exhibitorProfiles]);
   useEffect(() => writeJson(EXPO_BOOKMARKS_KEY, bookmarkedExpoIds), [bookmarkedExpoIds]);
 
+  // ---- Organizer <-> exhibitor chat (persisted, synced across tabs) ----
+  const [conversations, setConversations] = useState(() => {
+    const saved = readJson(CHATS_KEY, null);
+    if (saved) return saved;
+    const seeded = seedChats();
+    writeJson(CHATS_KEY, seeded);
+    return seeded;
+  });
+  const chatsRef = useRef(conversations);
+  chatsRef.current = conversations;
+  const userRef = useRef(user);
+  userRef.current = user;
+
+  /** Read the newest copy from storage first, so a write from another tab is never overwritten. */
+  const mutateChats = (fn) => {
+    const current = readJson(CHATS_KEY, chatsRef.current) || {};
+    const next = fn(current);
+    if (next === current) return;
+    writeJson(CHATS_KEY, next);
+    chatsRef.current = next;
+    setConversations(next);
+  };
+
+  const sendChat = ({ exhibitorKey, from, sender, text }) => {
+    const key = norm(exhibitorKey);
+    if (!key || !text) return;
+    const msg = {
+      id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      from,
+      sender,
+      text,
+      at: new Date().toISOString(),
+      readAt: null,
+    };
+    mutateChats((cur) => ({ ...cur, [key]: [...(cur[key] || []), msg] }));
+  };
+
+  /** `reader` opens a thread: everything the OTHER side sent becomes "seen". */
+  const markChatRead = (exhibitorKey, reader) => {
+    const key = norm(exhibitorKey);
+    const other = reader === 'admin' ? 'exhibitor' : 'admin';
+    mutateChats((cur) => {
+      const list = cur[key];
+      if (!list || !list.some((m) => m.from === other && !m.readAt)) return cur;
+      const now = new Date().toISOString();
+      return { ...cur, [key]: list.map((m) => (m.from === other && !m.readAt ? { ...m, readAt: now } : m)) };
+    });
+  };
+
+  const migrateChatKey = (oldKey, newKey) =>
+    mutateChats((cur) => {
+      if (!cur[oldKey]) return cur;
+      const { [oldKey]: moved, ...rest } = cur;
+      return { ...rest, [newKey]: [...(rest[newKey] || []), ...moved] };
+    });
+
+  // Another tab wrote a message: pick it up live and notify the person it was meant for.
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key !== CHATS_KEY || !e.newValue) return;
+      let next;
+      try {
+        next = JSON.parse(e.newValue);
+      } catch {
+        return;
+      }
+      const prev = chatsRef.current || {};
+      const me = userRef.current;
+      if (me) {
+        const myKey = norm(me.email);
+        const known = new Set(Object.values(prev).flat().map((m) => m.id));
+        const fresh = Object.entries(next).flatMap(([k, list]) => list.filter((m) => !known.has(m.id)).map((m) => ({ ...m, k })));
+        const hit =
+          me.role === 'admin'
+            ? fresh.find((m) => m.from === 'exhibitor')
+            : me.role === 'exhibitor'
+              ? fresh.find((m) => m.from === 'admin' && m.k === myKey)
+              : null;
+        if (hit) addNotification('New message', `${hit.sender}: ${hit.text.slice(0, 60)}`, me.role);
+      }
+      chatsRef.current = next;
+      setConversations(next);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const userKey = user ? norm(user.email) : null;
+  const adminUnreadByKey = {};
+  Object.entries(conversations).forEach(([k, list]) => {
+    const n = list.filter((m) => m.from === 'exhibitor' && !m.readAt).length;
+    if (n) adminUnreadByKey[k] = n;
+  });
+  const adminUnreadChats = Object.values(adminUnreadByKey).reduce((a, b) => a + b, 0);
+  const myUnreadChats = userKey ? (conversations[userKey] || []).filter((m) => m.from === 'admin' && !m.readAt).length : 0;
   const myRegistrations = (userKey && registrations[userKey]) || {};
   const registeredExpoIds = Object.keys(myRegistrations);
   const walletBalance = userKey ? wallets[userKey] ?? WALLET_START : 0;
@@ -335,6 +451,7 @@ export function AppStateProvider({ children }) {
       setRegistrations(move);
       setWallets(move);
       setExhibitorProfiles(move);
+      migrateChatKey(oldKey, newKey);
     }
     setUser(profile);
     setUsers((prev) =>
@@ -889,10 +1006,17 @@ export function AppStateProvider({ children }) {
         bookmarkedSessionIds,
         toggleBookmarkSession,
         exhibitorProfile,
+        exhibitorProfiles,
         setExhibitorProfile,
         createExhibitorProfile,
         messages,
         sendExhibitorMessage,
+        conversations,
+        sendChat,
+        markChatRead,
+        adminUnreadByKey,
+        adminUnreadChats,
+        myUnreadChats,
         users,
         updateUserRole,
         tickets,
