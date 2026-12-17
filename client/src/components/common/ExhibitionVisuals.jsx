@@ -1,4 +1,5 @@
 import { useTheme } from '../../context/ThemeContext';
+import Img from './Img';
 
 const FALLBACK_IMAGES = [
   '/images/expo-summit-hall.jpg',
@@ -18,10 +19,9 @@ export function ExpoHallIllustration({ src, alt = 'EventSphere Exhibition Pavili
 
   return (
     <div className={`relative overflow-hidden rounded-xl bg-black/40 ${className}`}>
-      <img
+      <Img
         src={imageSrc}
         alt={alt}
-        loading="lazy"
         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
       />
       <div

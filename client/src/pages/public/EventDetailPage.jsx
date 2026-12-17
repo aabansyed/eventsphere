@@ -7,6 +7,7 @@ import PublicLayout from '../../components/layout/PublicLayout';
 import Reveal from '../../components/motion/Reveal';
 import SplitText from '../../components/motion/SplitText';
 import { getPrice, priceStatus } from '../../config/seats';
+import { EVENT_POSTERS } from '../../config/themeImages';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -118,6 +119,17 @@ export default function EventDetailPage() {
                 <p className="font-display mt-5 text-3xl leading-[1.3] text-white sm:text-4xl">{expo.description}</p>
               </Reveal>
             </div>
+
+            {EVENT_POSTERS[expo.id] && (
+              <Reveal className="mt-14">
+                <p className={`text-[11px] font-semibold uppercase tracking-[0.24em] ${theme.accentTextClass}`}>Official poster</p>
+                <Img
+                  src={EVENT_POSTERS[expo.id]}
+                  alt={`${expo.title} poster`}
+                  className="mt-5 w-full max-w-md rounded-xl border border-white/10"
+                />
+              </Reveal>
+            )}
           </div>
 
           {/* Sidebar */}

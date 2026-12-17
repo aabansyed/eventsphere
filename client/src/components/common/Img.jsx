@@ -1,13 +1,19 @@
+import { resolveImage } from '../../config/themeImages';
+import { useTheme } from '../../context/ThemeContext';
+
 /**
- * Image jis ki file na mile to fallback image dikhata hai.
+ * Theme ke mutabiq image dikhata hai; file na mile to fallback.
  * Use: <Img image={HOME_IMAGES.about} alt="..." className="..." />
  * ya:  <Img src="/images/a.jpg" fallback="/images/b.jpg" />
  */
 export default function Img({ image, src, fallback, alt = '', className = '', ...rest }) {
-  const main = image?.src ?? src;
-  const back = image?.fallback ?? fallback;
+  const { themeId } = useTheme();
+  const original = image?.src ?? src;
+  const main = resolveImage(original, themeId);
+  const back = image?.fallback ?? fallback ?? original;
   return (
     <img
+      key={main}
       src={main}
       alt={alt}
       loading="lazy"

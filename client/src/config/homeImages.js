@@ -1,19 +1,23 @@
-// Home page ki images. src = aap ki download ki hui nayi image,
-// fallback = jab tak nayi image na ho, purani image chalegi (site kabhi khali nahi dikhegi).
-// Nayi images yahan rakhein: client/public/images/home/
+// Home page aur andar ke pages ki images. Har image theme ke saath badalti hai (gold / blue).
+// src = themed image, fallback = agar file na mile to purani image (site kabhi khali nahi dikhegi).
+import { themed } from './themeImages';
+
+const slot = (name, fallback) => ({ src: themed(name), fallback });
+
 export const HOME_IMAGES = {
-  about: { src: '/images/home/about-crowd.jpg', fallback: '/images/hero-auditorium.jpg' },
-  featureBooths: { src: '/images/home/feature-booths.jpg', fallback: '/images/expo-summit-hall.jpg' },
-  featureSchedule: { src: '/images/home/feature-schedule.jpg', fallback: '/images/expo-keynote-arena.jpg' },
-  featureAnalytics: { src: '/images/home/feature-analytics.jpg', fallback: '/images/hero-globe-skyline.jpg' },
-  featureAlerts: { src: '/images/home/feature-alerts.jpg', fallback: '/images/expo-convention-ext.jpg' },
-  cta: { src: '/images/home/cta-night.jpg', fallback: '/images/expo-global-skyline.jpg' },
+  about: slot('networking', '/images/hero-auditorium.jpg'),
+  featureBooths: slot('summit', '/images/expo-summit-hall.jpg'),
+  featureSchedule: slot('keynote', '/images/expo-keynote-arena.jpg'),
+  featureAnalytics: slot('convention', '/images/hero-globe-skyline.jpg'),
+  featureAlerts: slot('skyline', '/images/expo-convention-ext.jpg'),
+  cta: slot('skyline', '/images/expo-global-skyline.jpg'),
 };
 
-// Andar ke pages ke hero ki photos. Nayi photo yahan rakhein: client/public/images/pages/
 export const PAGE_IMAGES = {
-  events: { src: '/images/pages/events.jpg', fallback: '/images/expo-summit-hall.jpg' },
-  about: { src: '/images/pages/about.jpg', fallback: '/images/expo-global-skyline.jpg' },
-  contact: { src: '/images/pages/contact.jpg', fallback: '/images/expo-convention-ext.jpg' },
-  auth: { src: '/images/pages/auth.jpg', fallback: '/images/hero-auditorium.jpg' },
+  events: slot('keynote', '/images/expo-summit-hall.jpg'),
+  about: slot('summit', '/images/expo-global-skyline.jpg'),
+  features: slot('convention', '/images/expo-keynote-arena.jpg'),
+  exhibitors: slot('hero', '/images/hero-auditorium.jpg'),
+  contact: slot('networking', '/images/expo-convention-ext.jpg'),
+  auth: slot('keynote', '/images/hero-auditorium.jpg'),
 };
