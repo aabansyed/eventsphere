@@ -103,7 +103,14 @@ export default function TourPage() {
     <PublicLayout>
       {/* Har stop ke liye ek screen jitna scroll */}
       <section ref={sectionRef} style={{ height: `${TOUR_STOPS.length * 100}vh` }} className="relative">
-        <div className="sticky top-0 h-screen w-full overflow-hidden bg-[#070709]">
+        <div className="sticky top-0 h-screen h-[100dvh] w-full overflow-hidden bg-[#070709]">
+          {/* Portrait screens: video poori dikhti hai, peeche usi ka dhundla rang */}
+          <img
+            src={TOUR_POSTER}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 hidden h-full w-full scale-110 object-cover opacity-35 blur-2xl portrait:block"
+          />
           <video
             ref={videoRef}
             poster={TOUR_POSTER}
@@ -111,7 +118,7 @@ export default function TourPage() {
             playsInline
             preload="auto"
             onLoadedData={onVideoReady}
-            className="absolute inset-0 h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover portrait:bottom-auto portrait:top-[14%] portrait:h-auto portrait:aspect-[1024/496]"
           />
 
           {/* Loading */}
@@ -128,7 +135,7 @@ export default function TourPage() {
           <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/50 to-transparent" />
 
           {/* Har stop ka text */}
-          <div className="pointer-events-none absolute bottom-16 left-6 max-w-md sm:left-12">
+          <div className="pointer-events-none absolute bottom-16 left-6 right-6 max-w-md sm:left-12 sm:right-auto landscape:lg:bottom-28 portrait:bottom-auto portrait:top-[calc(14%+48.5vw+3.25rem)] landscape:max-lg:bottom-auto landscape:max-lg:top-[36%]">
             <AnimatePresence mode="wait">
               <motion.div
                 key={stop.id}
@@ -140,14 +147,14 @@ export default function TourPage() {
                 <p className="mb-2 text-xs font-semibold uppercase tracking-[0.25em] text-[#F0C86E]">
                   {String(activeIndex + 1).padStart(2, '0')} / {String(TOUR_STOPS.length).padStart(2, '0')}
                 </p>
-                <h2 className="mb-3 text-3xl font-bold text-white sm:text-5xl">{stop.title}</h2>
-                <p className="text-base leading-relaxed text-[#F5E6C8]/80 sm:text-lg">{stop.text}</p>
+                <h2 className="mb-3 text-3xl font-bold text-white sm:text-5xl landscape:max-lg:mb-1 landscape:max-lg:text-2xl">{stop.title}</h2>
+                <p className="text-base leading-relaxed text-[#F5E6C8]/80 sm:text-lg landscape:max-lg:text-sm">{stop.text}</p>
               </motion.div>
             </AnimatePresence>
           </div>
 
           {/* Right side ke dots */}
-          <nav className="absolute right-6 top-1/2 flex -translate-y-1/2 flex-col gap-4 sm:right-10">
+          <nav className="absolute right-6 top-1/2 flex -translate-y-1/2 flex-col gap-4 sm:right-10 portrait:right-auto portrait:left-6 portrait:top-[calc(14%+48.5vw+0.75rem)] portrait:translate-y-0 portrait:flex-row portrait:gap-2 sm:portrait:left-12">
             {TOUR_STOPS.map((s, i) => (
               <button
                 key={s.id}
@@ -155,14 +162,16 @@ export default function TourPage() {
                 onClick={() => goTo(i)}
                 aria-label={s.label}
                 aria-current={i === activeIndex ? 'step' : undefined}
-                className="group flex cursor-pointer items-center justify-end gap-3 py-1"
+                className="group flex cursor-pointer items-center justify-end gap-3 py-1 portrait:py-3"
               >
-                <span className="text-xs text-[#F5E6C8] opacity-0 transition group-hover:opacity-100">
+                <span className="text-xs text-[#F5E6C8] opacity-0 transition group-hover:opacity-100 portrait:hidden">
                   {s.label}
                 </span>
                 <span
                   className={`block w-[2px] rounded-full transition-all duration-300 ${
-                    i === activeIndex ? 'h-8 bg-[#F0C86E]' : 'h-4 bg-white/30 group-hover:bg-white/60'
+                    i === activeIndex
+                      ? 'h-8 bg-[#F0C86E] portrait:h-[3px] portrait:w-8'
+                      : 'h-4 bg-white/30 group-hover:bg-white/60 portrait:h-[3px] portrait:w-4'
                   }`}
                 />
               </button>
@@ -174,7 +183,7 @@ export default function TourPage() {
             href={SKETCHFAB_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="absolute right-6 top-28 text-xs text-white/60 underline-offset-4 hover:text-white hover:underline sm:right-10"
+            className="absolute right-6 top-28 text-xs text-white/60 underline-offset-4 hover:text-white hover:underline sm:right-10 portrait:top-[calc(14%-2rem)]"
           >
             Explore in 3D ↗
           </a>

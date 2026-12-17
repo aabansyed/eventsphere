@@ -1,11 +1,58 @@
 import { motion, useInView, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Magnetic from '../motion/Magnetic';
 
+const PORTRAIT = '(orientation: portrait)';
+
+function useIsPortrait() {
+  const [portrait, setPortrait] = useState(() => window.matchMedia(PORTRAIT).matches);
+  useEffect(() => {
+    const query = window.matchMedia(PORTRAIT);
+    const update = () => setPortrait(query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  return portrait;
+}
+
+/** Phone / portrait tablet: video apne asli size mein poori dikhti hai, text neeche. */
+function TallVenue() {
+  const ref = useRef(null);
+  const inView = useInView(ref, { margin: '300px 0px' });
+
+  return (
+    <section ref={ref} className="relative bg-black px-5 py-16 sm:px-10">
+      <p className="mb-5 text-xs font-semibold uppercase tracking-[0.3em] text-[#F0C86E]">The Venue</p>
+      <video
+        src={inView ? '/videos/tour.mp4' : undefined}
+        poster="/videos/tour-poster.jpg"
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="none"
+        className="aspect-[1024/496] w-full rounded-2xl object-contain"
+      />
+      <div className="mt-6 flex flex-col items-start gap-4">
+        <h2 className="text-4xl font-bold leading-tight text-white sm:text-5xl">Step inside the venue.</h2>
+        <p className="max-w-xl text-base text-white/75">
+          Walk the atrium, the exhibition floor and the keynote auditorium before you ever book a flight.
+        </p>
+        <Link
+          to="/tour"
+          className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition hover:bg-[#F0C86E]"
+        >
+          Take the virtual tour <ArrowRight className="h-4 w-4" />
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 /** Scroll karne par chhota video frame poori screen tak phail jata hai. */
-export default function HomeVenue() {
+function WideVenue() {
   const ref = useRef(null);
   const inView = useInView(ref, { margin: '500px 0px' });
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
@@ -66,4 +113,8 @@ export default function HomeVenue() {
       </div>
     </section>
   );
+}
+
+export default function HomeVenue() {
+  return useIsPortrait() ? <TallVenue /> : <WideVenue />;
 }

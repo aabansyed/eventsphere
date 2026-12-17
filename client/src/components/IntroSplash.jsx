@@ -61,7 +61,7 @@ export default function IntroSplash({ onFinish }) {
       }`}
       style={{ transitionDuration: '600ms' }}
     >
-      {/* Intro video (preloaded, hidden until Enter) */}
+      {/* Intro video (preloaded, hidden until Enter). Phone portrait par poora frame dikhe, kate nahi */}
       <video
         ref={videoRef}
         src="/videos/intro.mp4"
@@ -69,7 +69,7 @@ export default function IntroSplash({ onFinish }) {
         playsInline
         onEnded={finish}
         onError={() => stage === 'playing' && finish()}
-        className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
+        className={`absolute inset-0 h-full w-full object-cover portrait:object-contain transition-opacity duration-700 ${
           stage === 'enter' ? 'opacity-0' : 'opacity-100'
         }`}
       />
