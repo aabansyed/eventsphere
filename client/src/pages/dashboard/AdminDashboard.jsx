@@ -153,25 +153,25 @@ export default function AdminDashboard() {
       {/* ===================================================================== */}
       {/* TAB 3: EXHIBITORS — registered exhibitors table                       */}
       {/* ===================================================================== */}
-      {activeTab === 'exhibitors' && <ExhibitorsTable />}
+      {activeTab === 'exhibitors' && <ExhibitorsTable searchQuery={searchQuery} />}
 
       {/* ===================================================================== */}
       {/* TAB 3b: EXHIBITOR REQUESTS — Become an Exhibitor form submissions     */}
       {/* ===================================================================== */}
-      {activeTab === 'exhibitor-requests' && <ExhibitorRequestsPanel />}
+      {activeTab === 'exhibitor-requests' && <ExhibitorRequestsPanel searchQuery={searchQuery} />}
 
       {/* ===================================================================== */}
       {/* TAB 4: ATTENDEES & USER MANAGEMENT                                    */}
       {/* ===================================================================== */}
-      {activeTab === 'attendees' && <AttendeesPanel />}
+      {activeTab === 'attendees' && <AttendeesPanel searchQuery={searchQuery} />}
 
       {/* ===================================================================== */}
       {/* TAB 4b: CONTACT LEADS                                                 */}
       {/* ===================================================================== */}
-      {activeTab === 'leads' && <ContactLeadsPanel />}
+      {activeTab === 'leads' && <ContactLeadsPanel searchQuery={searchQuery} />}
 
       {/* TAB 4c: MESSAGES (chat with exhibitors) */}
-      {activeTab === 'messages' && <AdminMessagesPanel />}
+      {activeTab === 'messages' && <AdminMessagesPanel searchQuery={searchQuery} />}
 
       {/* ===================================================================== */}
       {/* TAB 5: EXHIBITION REQUEST (Register Exhibition requests)              */}

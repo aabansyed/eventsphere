@@ -1,5 +1,5 @@
 import { Eye, Mail, MailOpen, Reply, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import StatusBadge from '../common/StatusBadge';
@@ -18,11 +18,14 @@ const gmailLink = (lead) => {
   )}&body=${encodeURIComponent(body)}`;
 };
 
-export default function ContactLeadsPanel() {
+export default function ContactLeadsPanel({ searchQuery = '' }) {
   const { theme } = useTheme();
   const { contactLeads, setContactLeadRead, deleteContactLead } = useAppState();
   const [filter, setFilter] = useState('All');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(searchQuery);
+  useEffect(() => {
+    setQuery(searchQuery);
+  }, [searchQuery]);
   const [openId, setOpenId] = useState(null);
 
   const counts = {

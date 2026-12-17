@@ -1,5 +1,5 @@
 import { Check, Clock, Eye, Trash2, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import StatusBadge from '../common/StatusBadge';
@@ -9,11 +9,14 @@ const FILTERS = ['All', 'Pending', 'Approved', 'Rejected'];
 const ROLES = ['Attendee', 'Exhibitor', 'Admin / Organizer'];
 
 /** Admin > Attendees: users ki table, role badalna, status filters, view / accept / reject / pending / delete. */
-export default function AttendeesPanel() {
+export default function AttendeesPanel({ searchQuery = '' }) {
   const { theme } = useTheme();
   const { users, updateUserRole, updateUserStatus, deleteUser, user: me } = useAppState();
   const [filter, setFilter] = useState('All');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(searchQuery);
+  useEffect(() => {
+    setQuery(searchQuery);
+  }, [searchQuery]);
   const [openId, setOpenId] = useState(null);
   const [error, setError] = useState('');
 

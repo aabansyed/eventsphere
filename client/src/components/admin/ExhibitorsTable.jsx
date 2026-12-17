@@ -1,14 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import StatusBadge from '../common/StatusBadge';
 import { EmptyRow, SearchBar, matches } from './AdminUi';
 
 /** Admin > Exhibitors: sirf registered (approved) exhibitors ki table + search. */
-export default function ExhibitorsTable() {
+export default function ExhibitorsTable({ searchQuery = '' }) {
   const { theme } = useTheme();
   const { exhibitors } = useAppState();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(searchQuery);
+  useEffect(() => {
+    setQuery(searchQuery);
+  }, [searchQuery]);
 
   const rows = exhibitors.filter((x) => matches(query, x.name, x.category, x.country, x.city, x.email, x.boothId, x.expoName));
 

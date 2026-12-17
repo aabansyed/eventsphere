@@ -22,7 +22,7 @@ function readAccounts() {
 }
 
 /** Organizer inbox: pick any exhibitor from the dropdown and chat. Messages land in that exhibitor's portal. */
-export default function AdminMessagesPanel() {
+export default function AdminMessagesPanel({ searchQuery = '' }) {
   const { theme } = useTheme();
   const { user, exhibitors, exhibitorProfiles, conversations, sendChat, markChatRead, adminUnreadByKey } = useAppState();
 
@@ -63,7 +63,10 @@ export default function AdminMessagesPanel() {
 
   const [selectedKey, setSelectedKey] = useState(null);
   const [open, setOpen] = useState(false);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(searchQuery);
+  useEffect(() => {
+    setQ(searchQuery);
+  }, [searchQuery]);
   const [active, setActive] = useState(0);
   const [text, setText] = useState('');
   const [err, setErr] = useState('');

@@ -86,6 +86,12 @@ export default function ExhibitorDashboard() {
   );
   const documents = exhibitorProfile.documents || [];
 
+  // Top bar ki search: exhibitions table aur chat dono filter hote hain
+  const term = searchQuery.trim().toLowerCase();
+  const hasTerm = (...fields) => !term || fields.some((f) => String(f || '').toLowerCase().includes(term));
+  const shownExhibitions = myExhibitions.filter((a) => hasTerm(a.topic, a.type, a.boothId, a.status, `${a.type} · ${a.status}`));
+  const shownMessages = threadMessages.filter((m) => hasTerm(m.text, m.sender));
+
   const handleSendMessage = (e) => {
     e.preventDefault();
     if (!clean(msgText)) return;
@@ -211,7 +217,12 @@ export default function ExhibitorDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/10">
-                    {myExhibitions.map((ex) => (
+                    {shownExhibitions.length === 0 && (
+                      <tr>
+                        <td colSpan={7} className="py-6 text-center text-zinc-400">No exhibitions match “{searchQuery.trim()}”.</td>
+                      </tr>
+                    )}
+                    {shownExhibitions.map((ex) => (
                       <tr key={ex.id}>
                         <td className="py-3 pr-3 font-medium text-white">
                           {ex.status === 'Approved' && ex.expoId ? (
@@ -257,10 +268,12 @@ export default function ExhibitorDashboard() {
               </select>
             </div>
             <div ref={chatScrollRef} className="py-4 space-y-3 max-h-64 overflow-y-auto">
-              {threadMessages.length === 0 && (
-                <p className="text-xs text-zinc-500 text-center py-6">No messages yet. Say hello to start the conversation.</p>
+              {shownMessages.length === 0 && (
+                <p className="text-xs text-zinc-500 text-center py-6">
+                  {term ? `No messages match “${searchQuery.trim()}”.` : 'No messages yet. Say hello to start the conversation.'}
+                </p>
               )}
-              {threadMessages.map((m) => (
+              {shownMessages.map((m) => (
                   <div
                     key={m.id}
                     className={`p-3.5 rounded-2xl text-xs max-w-[80%] ${

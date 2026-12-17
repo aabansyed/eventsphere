@@ -1,10 +1,19 @@
+import { useRef } from 'react';
 import { useNow } from './fx';
+import HeroBackdrop from './HeroBackdrop';
 
-const greet = (h) => (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening');
+// Waqt ke hisaab se greeting (viewer ki apni ghari)
+const greet = (h) => {
+  if (h >= 5 && h < 12) return 'Good morning,';
+  if (h >= 12 && h < 17) return 'Good afternoon,';
+  if (h >= 17 && h < 21) return 'Good to see you this evening,';
+  return 'Hey, active in the night?';
+};
 
 /** Editorial masthead: letter-by-letter greeting, live clock, scrolling ticker tape. */
 export default function Masthead({ name, role, marquee }) {
   const now = useNow(1000);
+  const ref = useRef(null);
   const h = now.getHours();
   const pad = (n) => String(n).padStart(2, '0');
   const date = now.toLocaleDateString('en-GB', {
@@ -13,22 +22,28 @@ export default function Masthead({ name, role, marquee }) {
     month: 'long',
     year: 'numeric',
   });
-  const word = `${greet(h)},`;
+  const greeting = greet(h);
+  let charIndex = 0;
   const tape = [...marquee, ...marquee];
 
   return (
-    <header className="portal-masthead">
+    <header ref={ref} className="portal-masthead">
+      <HeroBackdrop anchorRef={ref} />
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div className="min-w-0">
           <div className="portal-label flex items-center gap-3">
             <span className="portal-rule" />
             {role} · {date}
           </div>
-          <h1 className="portal-greeting font-display">
-            <span className="block" aria-label={word}>
-              {[...word].map((c, i) => (
-                <span key={`${word}-${i}`} className="pg-char" style={{ animationDelay: `${0.3 + i * 0.035}s` }}>
-                  {c === ' ' ? '\u00A0' : c}
+          <h1 className={`portal-greeting font-display ${greeting.length > 18 ? 'is-long' : ''}`}>
+            <span className="block" aria-label={greeting}>
+              {greeting.split(' ').map((word, w) => (
+                <span key={`${greeting}-${w}`} className="pg-word" aria-hidden="true">
+                  {[...word].map((c, i) => (
+                    <span key={i} className="pg-char" style={{ animationDelay: `${0.3 + charIndex++ * 0.03}s` }}>
+                      {c}
+                    </span>
+                  ))}
                 </span>
               ))}
             </span>

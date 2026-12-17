@@ -1,11 +1,9 @@
 import {
   ArrowLeft,
-  Bell,
   ChevronDown,
   Crown,
   LogOut,
   Menu,
-  Search,
   Sparkles,
   UserRound,
   X,
@@ -18,6 +16,9 @@ import Avatar from '../common/Avatar';
 import EventSphereLogo from '../common/EventSphereLogo';
 import { ThemeIconButton } from '../common/ThemeToggle';
 import PortalIntro from '../portal/PortalIntro';
+import '../portal/hero.css';
+import NotificationsMenu from './NotificationsMenu';
+import PortalSearch from './PortalSearch';
 
 export default function DashboardLayout({
   roleTitle,
@@ -33,16 +34,22 @@ export default function DashboardLayout({
   children,
 }) {
   const { theme, themeId } = useTheme();
-  const { user, signOut, notifications, markAllNotificationsRead } = useAppState();
+  const { user, signOut } = useAppState();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
+  const [atTop, setAtTop] = useState(true);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const navigate = useNavigate();
   const rootRef = useRef(null);
 
   const isLuxe = themeId === 'midnightLuxe';
-  const unreadCount = notifications.filter((n) => n.unread).length;
   const displayName = user?.name || defaultDisplayName;
+
+  useEffect(() => {
+    const onScroll = () => setAtTop(window.scrollY < 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // Pointer-follow spotlight on every .portal-card
   useEffect(() => {
@@ -215,10 +222,10 @@ export default function DashboardLayout({
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="portal-shell flex-1 flex flex-col min-w-0">
         {/* Top Bar with Search Anything + Notifications + Real Avatar */}
         <header
-          className={`sticky top-0 z-30 h-[72px] px-4 sm:px-8 border-b flex items-center justify-between gap-4 backdrop-blur-xl ${
+          className={`${atTop ? 'at-top' : ''} sticky top-0 z-30 h-[72px] px-4 sm:px-8 border-b flex items-center justify-between gap-4 backdrop-blur-xl ${
             isLuxe
               ? 'bg-[#171717]/90 border-[#D4AF37]/15'
               : 'bg-[#0B1220]/90 border-[#477BFF]/20'
@@ -234,66 +241,19 @@ export default function DashboardLayout({
               <Menu className="w-5 h-5" />
             </button>
 
-            <div className="relative w-full">
-              <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => onSearchChange?.(e.target.value)}
-                placeholder="Search anything..."
-                className={`w-full pl-10 pr-14 py-2 rounded-xl text-xs sm:text-sm border ${theme.inputClass}`}
-              />
-              <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] text-zinc-400 absolute right-2.5 top-1/2 -translate-y-1/2">
-                ⌘ K
-              </span>
-            </div>
+            <PortalSearch
+              variant={variant}
+              pages={[...navItems, ...(bottomNavItems.length ? bottomNavItems : [{ id: 'profile', label: 'Profile' }])]}
+              value={searchQuery}
+              onChange={(v) => onSearchChange?.(v)}
+              onSelectTab={onSelectTab}
+            />
           </div>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
             <ThemeIconButton />
 
-            {/* Notification Bell */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setNotifOpen((p) => !p);
-                  markAllNotificationsRead();
-                }}
-                aria-label="Notifications"
-                className="relative w-10 h-10 rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] flex items-center justify-center text-white cursor-pointer"
-              >
-                <Bell className="w-4 h-4" />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-[10px] font-bold text-white flex items-center justify-center">
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
-
-              {notifOpen && (
-                <div
-                  className={`absolute right-0 mt-2 w-80 rounded-2xl border p-4 shadow-2xl z-50 ${
-                    isLuxe
-                      ? 'bg-[#1D1D1D] border-[#D4AF37]/30'
-                      : 'bg-[#18263B] border-[#477BFF]/35'
-                  }`}
-                >
-                  <div className="text-xs font-semibold text-white mb-2.5">Notifications</div>
-                  <div className="space-y-2 max-h-60 overflow-y-auto">
-                    {notifications.slice(0, 5).map((n) => (
-                      <div key={n.id} className="p-2.5 rounded-xl bg-black/25 text-xs">
-                        <div className="flex items-center justify-between font-semibold text-white">
-                          <span>{n.title}</span>
-                          <span className="text-[10px] text-zinc-400">{n.time}</span>
-                        </div>
-                        <div className="text-zinc-300 mt-0.5">{n.detail}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+            <NotificationsMenu variant={variant} onSelectTab={onSelectTab} />
 
             {/* Real Avatar User Profile Chip */}
             <div className="relative">
