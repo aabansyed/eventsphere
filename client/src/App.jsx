@@ -16,6 +16,8 @@ import AboutPage from './pages/public/AboutPage';
 import ContactPage from './pages/public/ContactPage';
 import EventDetailPage from './pages/public/EventDetailPage';
 import EventsPage from './pages/public/EventsPage';
+import FeatureDetailPage from './pages/public/FeatureDetailPage';
+import FeaturesPage from './pages/public/FeaturesPage';
 import HomePage from './pages/public/HomePage';
 import NotFoundPage from './pages/public/NotFoundPage';
 import TourPage from './pages/public/TourPage';
@@ -26,6 +28,7 @@ const WIPE_EASE = [0.76, 0, 0.24, 1];
 const PAGE_TITLES = {
   '/': 'EventSphere — Plan. Connect. Grow.',
   '/events': 'Events & Expos — EventSphere',
+  '/features': 'Features — EventSphere',
   '/about': 'About — EventSphere',
   '/contact': 'Contact — EventSphere',
   '/tour': 'Virtual Venue Tour — EventSphere',
@@ -38,6 +41,7 @@ const PAGE_TITLES = {
 
 function titleFor(pathname) {
   if (PAGE_TITLES[pathname]) return PAGE_TITLES[pathname];
+  if (pathname.startsWith('/features/')) return 'Features — EventSphere';
   if (pathname.startsWith('/events/')) return 'Event Details — EventSphere';
   return 'Page not found — EventSphere';
 }
@@ -93,6 +97,8 @@ function AnimatedRoutes() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/tour" element={<TourPage />} />
+          <Route path="/features" element={<FeaturesPage />} />
+          <Route path="/features/:slug" element={<FeatureDetailPage />} />
 
           {/* Dedicated Authentication & Onboarding Pages */}
           <Route path="/signin" element={<SignInPage />} />

@@ -8,6 +8,7 @@ import TiltCard from '../../components/motion/TiltCard';
 import PageHero from '../../components/page/PageHero';
 import { TextFilters, UnderlineTabs } from '../../components/page/Tabs';
 import { PAGE_IMAGES } from '../../config/homeImages';
+import Avatar from '../../components/common/Avatar';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -17,6 +18,7 @@ export default function EventsPage() {
     expos,
     sessions,
     exhibitors,
+    getPhoto,
     getSeatsLeft,
     bookmarkedExpoIds,
     toggleBookmarkExpo,
@@ -148,6 +150,12 @@ export default function EventsPage() {
                           {expo.category}
                         </p>
                         <h2 className="mt-3 text-3xl leading-[1.1] text-white">{expo.title}</h2>
+                        {expo.exhibitorName && (
+                          <p className="mt-3 flex items-center gap-2.5 text-sm text-zinc-300">
+                            <Avatar name={expo.exhibitorName} photo={getPhoto(expo.exhibitorEmail)} className="h-8 w-8 text-[10px]" />
+                            {expo.exhibitorName}
+                          </p>
+                        )}
                         <p className={`mt-3 line-clamp-3 text-sm leading-relaxed ${theme.textMutedClass}`}>
                           {expo.description}
                         </p>

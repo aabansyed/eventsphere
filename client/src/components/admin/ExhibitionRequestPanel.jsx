@@ -4,6 +4,7 @@ import { formatDate } from '../../config/exhibitions';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import StatusBadge from '../common/StatusBadge';
+import Avatar from '../common/Avatar';
 import { ActionBtn, DetailGrid, DetailModal, EmptyRow, FilterTabs, matches } from './AdminUi';
 
 const FILTERS = ['All', 'Pending', 'Approved', 'Rejected'];
@@ -13,7 +14,7 @@ const feeLabel = (app) => (app.fee === 'Paid' ? `Paid $${app.feeAmount}` : 'Free
 /** Admin > Exhibition Request: "Register Exhibition" form se aayi requests. */
 export default function ExhibitionRequestPanel({ searchQuery = '' }) {
   const { theme } = useTheme();
-  const { applications, reviewApplication, deleteApplication } = useAppState();
+  const { applications, reviewApplication, deleteApplication, getPhoto } = useAppState();
   const [filter, setFilter] = useState('All');
   const [openId, setOpenId] = useState(null);
 
@@ -71,8 +72,13 @@ export default function ExhibitionRequestPanel({ searchQuery = '' }) {
             {rows.map((app) => (
               <tr key={app.id}>
                 <td className="py-3.5 pr-3">
-                  <div className="font-semibold text-white">{app.companyName}</div>
-                  <div className="text-zinc-400">{app.contactName} • {app.category}</div>
+                  <div className="flex items-center gap-2.5">
+                    <Avatar name={app.companyName} photo={getPhoto(app.email)} className="h-8 w-8 text-[10px]" />
+                    <div>
+                      <div className="font-semibold text-white">{app.companyName}</div>
+                      <div className="text-zinc-400">{app.contactName} • {app.category}</div>
+                    </div>
+                  </div>
                 </td>
                 <td className="py-3.5 pr-3 text-white max-w-[200px] truncate">{app.topic}</td>
                 <td className="py-3.5 pr-3 text-zinc-300">{app.type}</td>
@@ -110,7 +116,12 @@ export default function ExhibitionRequestPanel({ searchQuery = '' }) {
           <>
             <DetailGrid
               rows={[
-                ['Company', openApp.companyName],
+                ['Company', (
+                  <span key="co" className="inline-flex items-center gap-2">
+                    <Avatar name={openApp.companyName} photo={getPhoto(openApp.email)} className="h-8 w-8 text-[10px]" />
+                    {openApp.companyName}
+                  </span>
+                )],
                 ['Contact person', openApp.contactName],
                 ['Email', openApp.email],
                 ['City', openApp.city],
@@ -129,6 +140,18 @@ export default function ExhibitionRequestPanel({ searchQuery = '' }) {
               <p className="text-sm text-zinc-100 whitespace-pre-wrap leading-relaxed rounded-xl bg-black/25 border border-white/10 p-4">
                 {openApp.description}
               </p>
+            </div>
+            <div>
+              <div className="text-[10px] uppercase tracking-wider text-zinc-500 mb-1">Official poster</div>
+              {openApp.poster ? (
+                <img
+                  src={openApp.poster}
+                  alt={`${openApp.topic} poster`}
+                  className="w-full max-w-xs rounded-xl border border-white/10"
+                />
+              ) : (
+                <p className="text-sm text-zinc-400">No poster uploaded.</p>
+              )}
             </div>
           </>
         )}

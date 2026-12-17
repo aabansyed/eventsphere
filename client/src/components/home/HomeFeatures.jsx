@@ -1,6 +1,7 @@
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { CheckCircle2 } from 'lucide-react';
 import { useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { FEATURES } from "../../config/featuresData";
 import { useTheme } from '../../context/ThemeContext';
 import Img from '../common/Img';
@@ -17,6 +18,8 @@ function FeatureCard({ feature, index, total, progress, isLuxe, theme }) {
           isLuxe ? 'bg-[#14110D]' : 'bg-[#0A1730]'
         }`}
       >
+        {/* Poora card clickable hai, koi button nazar nahi aata */}
+        <Link to={`/features/${feature.slug}`} aria-label={`${feature.title}: read more`} data-cursor="view" className="absolute inset-0 z-10 rounded-[32px]" />
         <div className="flex flex-col justify-center gap-5 p-8 sm:p-12">
           <span className={`flex h-12 w-12 items-center justify-center rounded-xl border ${theme.iconBoxClass}`}>
             <Icon className="h-6 w-6" />
@@ -38,7 +41,7 @@ function FeatureCard({ feature, index, total, progress, isLuxe, theme }) {
           <Img
             image={feature.image}
             alt={feature.title}
-            className="absolute inset-0 h-full w-full object-cover "
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
           />
           <div className={`absolute inset-0 bg-gradient-to-r ${isLuxe ? 'from-[#14110D]' : 'from-[#0A1730]'} via-transparent to-transparent`} />
         </div>

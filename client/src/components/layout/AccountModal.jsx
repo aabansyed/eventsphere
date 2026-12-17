@@ -3,14 +3,16 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
+import { readImageFile } from '../../utils/image';
 import Field from '../auth/Field';
+import Avatar from '../common/Avatar';
 
 /** Edit name + email, or change password. Works for attendee, exhibitor and organizer accounts. */
 export default function AccountModal({ open, initialTab = 'profile', onClose }) {
-  const { user, updateProfile, changePassword } = useAppState();
+  const { user, updateProfile, updatePhoto, changePassword } = useAppState();
   const { themeId } = useTheme();
   const [tab, setTab] = useState(initialTab);
-  const [profile, setProfile] = useState({ name: '', email: '' });
+  const [profile, setProfile] = useState({ name: '', email: '', phone: '' });
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
   const [msg, setMsg] = useState(null); // { ok, text }
   const [busy, setBusy] = useState(false);
@@ -18,7 +20,7 @@ export default function AccountModal({ open, initialTab = 'profile', onClose }) 
   useEffect(() => {
     if (!open || !user) return;
     setTab(initialTab);
-    setProfile({ name: user.name, email: user.email });
+    setProfile({ name: user.name, email: user.email, phone: user.phone || '' });
     setPw({ current: '', next: '', confirm: '' });
     setMsg(null);
   }, [open, initialTab]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -43,6 +45,17 @@ export default function AccountModal({ open, initialTab = 'profile', onClose }) 
     const res = await updateProfile(profile);
     setBusy(false);
     setMsg(res.ok ? { ok: true, text: 'Profile updated.' } : { ok: false, text: res.error });
+  };
+
+  const choosePhoto = async (e) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    setMsg(null);
+    const img = await readImageFile(file, { maxSide: 320, maxMB: 5 });
+    const res = img.ok ? await updatePhoto(img.dataUrl) : img;
+    setMsg(res.ok ? { ok: true, text: 'Photo updated.' } : { ok: false, text: res.error });
   };
 
   const savePassword = async (e) => {
@@ -89,8 +102,16 @@ export default function AccountModal({ open, initialTab = 'profile', onClose }) 
           <Banner />
           {tab === 'profile' ? (
             <form onSubmit={saveProfile} noValidate>
+              <div className="mb-4 flex items-center gap-4">
+                <Avatar name={user.name} photo={user.photo} className="h-16 w-16 text-lg" />
+                <label className="cursor-pointer rounded-full border border-white/20 px-4 py-2 text-xs font-semibold focus-within:ring-2">
+                  {user.photo ? 'Change photo' : 'Add photo'}
+                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={choosePhoto} className="sr-only" />
+                </label>
+              </div>
               <Field label="Full name" value={profile.name} onChange={(e) => setProfile((p) => ({ ...p, name: e.target.value }))} autoComplete="name" />
               <Field label="Email address" type="email" value={profile.email} onChange={(e) => setProfile((p) => ({ ...p, email: e.target.value }))} autoComplete="email" hint="You will use this email to sign in." />
+              <Field label="Phone number" type="tel" value={profile.phone} onChange={(e) => setProfile((p) => ({ ...p, phone: e.target.value }))} autoComplete="tel" />
               <button type="submit" className="auth-btn" disabled={busy}>
                 {busy ? <Loader2 className="animate-spin" /> : 'Save changes'}
               </button>

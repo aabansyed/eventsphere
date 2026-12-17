@@ -5,21 +5,23 @@ import {
   Crown,
   LogOut,
   Menu,
-  Radio,
   Search,
   Sparkles,
+  UserRound,
   X,
 } from 'lucide-react';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
+import Avatar from '../common/Avatar';
 import EventSphereLogo from '../common/EventSphereLogo';
 import { ThemeIconButton } from '../common/ThemeToggle';
 import PortalIntro from '../portal/PortalIntro';
 
 export default function DashboardLayout({
   roleTitle,
+  variant = 'admin',
   defaultDisplayName = 'Ravi Shankar',
   defaultRoleSubtitle = 'Event Organiser',
   navItems,
@@ -28,8 +30,6 @@ export default function DashboardLayout({
   onSelectTab,
   searchQuery = '',
   onSearchChange,
-  liveFeedEnabled,
-  onToggleLiveFeed,
   children,
 }) {
   const { theme, themeId } = useTheme();
@@ -65,7 +65,7 @@ export default function DashboardLayout({
       data-portal-theme={themeId}
       className={`portal-root min-h-screen flex transition-colors duration-300 ${theme.bgClass} ${theme.textMainClass}`}
     >
-      <PortalIntro />
+      <PortalIntro key={variant} variant={variant} />
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div
@@ -119,16 +119,12 @@ export default function DashboardLayout({
 
           {/* Sidebar Nav Links with Horizontal Gradient Active Highlight */}
           <nav className="space-y-1" aria-label="Portal Navigation">
-            {navItems.map((item, idx) => {
+            {navItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
-              const showGroup = item.group && item.group !== navItems[idx - 1]?.group;
               return (
-                <Fragment key={item.id}>
-                {showGroup && (
-                  <div className="portal-label px-3.5 pt-3.5 pb-1 text-[9.5px]">{item.group}</div>
-                )}
                 <button
+                  key={item.id}
                   type="button"
                   onClick={() => {
                     onSelectTab(item.id);
@@ -158,7 +154,6 @@ export default function DashboardLayout({
                     </span>
                   )}
                 </button>
-                </Fragment>
               );
             })}
           </nav>
@@ -166,7 +161,7 @@ export default function DashboardLayout({
 
         {/* Bottom Promo & Portal Switch Footer */}
         <div className="p-4 space-y-3 border-t border-white/10">
-          {/* Pinned links (Profile, Settings) */}
+          {/* Pinned links (Profile) */}
           {bottomNavItems.length > 0 && (
             <nav className="space-y-1" aria-label="Account Navigation">
               {bottomNavItems.map((item) => {
@@ -255,21 +250,6 @@ export default function DashboardLayout({
           </div>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
-            {typeof liveFeedEnabled === 'boolean' && onToggleLiveFeed && (
-              <button
-                type="button"
-                onClick={onToggleLiveFeed}
-                className={`hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${
-                  liveFeedEnabled
-                    ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
-                    : 'bg-white/5 border-white/15 text-zinc-400'
-                }`}
-              >
-                <Radio className={`w-3.5 h-3.5 ${liveFeedEnabled ? 'animate-pulse' : ''}`} />
-                <span>{liveFeedEnabled ? 'Live Feed' : 'Paused'}</span>
-              </button>
-            )}
-
             <ThemeIconButton />
 
             {/* Notification Bell */}
@@ -322,12 +302,10 @@ export default function DashboardLayout({
                 onClick={() => setProfileMenuOpen((p) => !p)}
                 className="flex items-center gap-2.5 pl-2 pr-1 py-1 rounded-full hover:bg-white/5 transition cursor-pointer"
               >
-                <img
-                  src="/images/avatar-ravi.jpg"
-                  alt={displayName}
-                  className={`w-9 h-9 rounded-full object-cover border ${
-                    isLuxe ? 'border-[#D4AF37]/60' : 'border-[#42D6C5]/60'
-                  }`}
+                <Avatar
+                  name={displayName}
+                  photo={user?.photo}
+                  className={`w-9 h-9 text-xs ${isLuxe ? '!border-[#D4AF37]/60' : '!border-[#42D6C5]/60'}`}
                 />
                 <div className="hidden sm:block text-left">
                   <div className="text-xs font-semibold text-white leading-tight">{displayName}</div>
@@ -344,6 +322,16 @@ export default function DashboardLayout({
                       : 'bg-[#18263B] border-[#477BFF]/35'
                   }`}
                 >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectTab('profile');
+                      setProfileMenuOpen(false);
+                    }}
+                    className="flex w-full items-center gap-2 px-3 py-2 mb-1 rounded-xl border-b border-white/10 hover:bg-white/10 text-white font-semibold cursor-pointer"
+                  >
+                    <UserRound className="w-3.5 h-3.5" /> My Profile
+                  </button>
                   <Link
                     to="/dashboard/admin"
                     onClick={() => setProfileMenuOpen(false)}

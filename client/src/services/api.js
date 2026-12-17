@@ -94,3 +94,20 @@ export const contactApi = {
     }
   },
 };
+export const passApi = {
+  // POST /api/pass (server/src/routes/pass.js): thank-you email aur event pass
+  send: async (payload) => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/pass`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15000),
+      });
+      const data = res.ok ? await res.json() : {};
+      return { emailSent: Boolean(data.emailSent) };
+    } catch {
+      return { emailSent: false };
+    }
+  },
+};

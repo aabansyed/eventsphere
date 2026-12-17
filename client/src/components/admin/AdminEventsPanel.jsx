@@ -1,8 +1,9 @@
-import { CalendarClock, CalendarDays, MapPin, Store } from 'lucide-react';
+import { CalendarClock, CalendarDays, MapPin } from 'lucide-react';
 import { useMemo } from 'react';
 import { formatDateLong, getNow, toIsoDate } from '../../config/exhibitions';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
+import Avatar from '../common/Avatar';
 import { matches } from './AdminUi';
 
 const SLOT_ORDER = ['09:00', '11:00', '02:00', '04:00'];
@@ -12,13 +13,13 @@ const slotRank = (slot) => {
 };
 
 /**
- * Admin > Events: sirf wo exhibitions jo approve (finalize) ho chuki hain.
+ * Admin > Exhibition: sirf wo exhibitions jo approve (finalize) ho chuki hain.
  * Date ke hisaab se group, har slot mein kaun si exhibition, kis exhibitor ki, kis booth par.
  * Yahan edit/delete nahi hai. Jab exhibition ka waqt guzar jata hai to wo khud hat jati hai aur booth/slot free ho jata hai.
  */
 export default function AdminEventsPanel({ searchQuery = '' }) {
   const { theme } = useTheme();
-  const { expos } = useAppState();
+  const { expos, getPhoto } = useAppState();
 
   const finalized = useMemo(
     () =>
@@ -105,7 +106,7 @@ export default function AdminEventsPanel({ searchQuery = '' }) {
                     </td>
                     <td className="py-3.5 pr-3">
                       <div className="inline-flex items-center gap-1.5 text-zinc-100">
-                        <Store className="w-3.5 h-3.5 text-zinc-500" /> {e.exhibitorName}
+                        <Avatar name={e.exhibitorName} photo={getPhoto(e.exhibitorEmail)} className="h-7 w-7 text-[10px]" /> {e.exhibitorName}
                       </div>
                       {e.city && <div className="text-zinc-500 mt-0.5">{e.city}</div>}
                     </td>

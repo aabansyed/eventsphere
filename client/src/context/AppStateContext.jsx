@@ -9,10 +9,10 @@ import {
   INITIAL_SUPPORT_TICKETS,
   INITIAL_USERS,
 } from '../data/mockData';
-import { DEFAULT_SEATS, WALLET_START, clampSeats, getPrice, isValidSeats } from '../config/seats';
+import { DEFAULT_SEATS, WALLET_START, MAX_SEATS, MIN_EXHIBITION_SEATS, clampSeats, getPrice } from '../config/seats';
 import { TIME_SLOTS, formatDate, getNow, isExhibitionOver } from '../config/exhibitions';
 import { INITIAL_CONTACT_LEADS } from '../data/adminSeed';
-import { LIMITS, clean, validateEmail, validateName, validateNewPassword, validateText } from '../utils/validation';
+import { LIMITS, clean, countWords, validateEmail, validateName, validateNewPassword, validatePhone, validateText } from '../utils/validation';
 
 const AUTH_STORAGE_KEY = 'eventsphere_auth_user';
 const BOOKMARKS_STORAGE_KEY = 'eventsphere_bookmarks';
@@ -148,7 +148,7 @@ async function loadAccounts() {
   return seeded;
 }
 
-const publicProfile = (a) => ({ id: a.id, name: a.name, email: a.email, role: a.role });
+const publicProfile = (a) => ({ id: a.id, name: a.name, email: a.email, role: a.role, photo: a.photo || '', phone: a.phone || '' });
 
 const AppStateContext = createContext(null);
 
@@ -425,9 +425,9 @@ export function AppStateProvider({ children }) {
   };
 
   /** Update the signed-in user's name and/or email. */
-  const updateProfile = async ({ name, email }) => {
+  const updateProfile = async ({ name, email, phone }) => {
     if (!user) return { ok: false, error: 'You are not signed in.' };
-    const invalid = validateName(name) || validateEmail(email);
+    const invalid = validateName(name) || validateEmail(email) || validatePhone(phone);
     if (invalid) return { ok: false, error: invalid };
     const accounts = await loadAccounts();
     const idx = accounts.findIndex((a) => norm(a.email) === norm(user.email));
@@ -435,7 +435,7 @@ export function AppStateProvider({ children }) {
     if (accounts.some((a, i) => i !== idx && norm(a.email) === norm(email))) {
       return { ok: false, error: 'That email is already used by another account.' };
     }
-    const next = { ...accounts[idx], name: name.trim(), email: email.trim() };
+    const next = { ...accounts[idx], name: name.trim(), email: email.trim(), phone: phone === undefined ? accounts[idx].phone : clean(phone) };
     const list = [...accounts];
     list[idx] = next;
     writeAccounts(list);
@@ -452,6 +452,9 @@ export function AppStateProvider({ children }) {
       setWallets(move);
       setExhibitorProfiles(move);
       migrateChatKey(oldKey, newKey);
+      // Exhibitor ki requests aur published exhibitions bhi naye email se judi rahein
+      setApplications((prev) => prev.map((a) => (norm(a.email) === oldKey ? { ...a, email: profile.email } : a)));
+      setExpos((prev) => prev.map((x) => (norm(x.exhibitorEmail) === oldKey ? { ...x, exhibitorEmail: profile.email } : x)));
     }
     setUser(profile);
     setUsers((prev) =>
@@ -462,6 +465,22 @@ export function AppStateProvider({ children }) {
   };
 
   /** Change the signed-in user's password (current password required). */
+  /** Signed-in user ki profile photo (chhoti data URL) save karta hai; '' se photo hat jati hai. */
+  const updatePhoto = async (photo) => {
+    if (!user) return { ok: false, error: 'You are not signed in.' };
+    const accounts = await loadAccounts();
+    const idx = accounts.findIndex((a) => norm(a.email) === norm(user.email));
+    if (idx === -1) return { ok: false, error: 'Account not found. Please sign out and sign in again.' };
+    const list = [...accounts];
+    list[idx] = { ...accounts[idx], photo };
+    writeAccounts(list);
+    setUser(publicProfile(list[idx]));
+    return { ok: true };
+  };
+
+  /** Kisi bhi user ki profile photo (exhibition ke saath dikhane ke liye). */
+  const getPhoto = (email) => (email ? (readAccounts() || []).find((a) => norm(a.email) === norm(email))?.photo || '' : '');
+
   const changePassword = async ({ current, next }) => {
     if (!user) return { ok: false, error: 'You are not signed in.' };
     const weak = validateNewPassword(next);
@@ -582,16 +601,21 @@ export function AppStateProvider({ children }) {
     const description = clean(payload.description);
     const invalid =
       validateText(topic, { label: 'Topic', min: 3 }) ||
-      validateText(description, { label: 'Description', min: 10, max: LIMITS.description });
+      validateText(description, { label: 'Description', max: LIMITS.description });
     if (invalid) return { ok: false, error: invalid };
+    if (countWords(description) < 10) return { ok: false, error: 'Description needs at least 10 words.' };
+    if (!String(payload.poster || '').startsWith('data:image/jpeg;base64,')) {
+      return { ok: false, error: 'Please upload the official poster.' };
+    }
     if (payload.fee === 'Paid' && Number(payload.feeAmount) > 10000) {
       return { ok: false, error: 'Fee cannot be more than $10,000.' };
     }
     if (payload.fee === 'Paid' && !(Number(payload.feeAmount) > 0)) {
       return { ok: false, error: 'Enter the fee amount for a paid exhibition.' };
     }
-    if (!isValidSeats(payload.seats)) {
-      return { ok: false, error: 'Seats must be a whole number between 1 and 1000.' };
+    const seats = Number(payload.seats);
+    if (!Number.isInteger(seats) || seats < MIN_EXHIBITION_SEATS || seats > MAX_SEATS) {
+      return { ok: false, error: `Seats must be a whole number between ${MIN_EXHIBITION_SEATS} and ${MAX_SEATS}.` };
     }
     const booth = booths.find((b) => b.id === payload.boothId);
     if (!booth || booth.status !== 'Available') return { ok: false, error: 'That booth is no longer available.' };
@@ -613,7 +637,8 @@ export function AppStateProvider({ children }) {
       topic,
       description,
       type: payload.type,
-      seats: Number(payload.seats),
+      seats,
+      poster: payload.poster,
       fee: payload.fee,
       feeAmount: payload.fee === 'Paid' ? Number(payload.feeAmount) : 0,
       boothId: booth.id,
@@ -712,6 +737,7 @@ export function AppStateProvider({ children }) {
           boothsBooked: 1,
           ticketPrice: priceLabel,
           description: targetApp.description,
+          poster: targetApp.poster || '',
           highlights: [targetApp.type, `Booth ${targetApp.boothId}`, targetApp.companyName],
           type: targetApp.type,
           fee: targetApp.fee,
@@ -964,6 +990,8 @@ export function AppStateProvider({ children }) {
         register,
         updateProfile,
         changePassword,
+        updatePhoto,
+        getPhoto,
         signOut,
         expos,
         createExpo,

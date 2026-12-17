@@ -5,12 +5,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import '../auth/auth.css';
+import Avatar from '../common/Avatar';
 import AccountModal from './AccountModal';
 
 const ROLE_LABEL = { attendee: 'Attendee', exhibitor: 'Exhibitor', admin: 'Organizer' };
-
-const initials = (name) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('') || '?';
 
 /** Avatar button in the navbar. Opens a menu: edit profile, change password, dashboard, sign out. */
 export default function ProfileMenu() {
@@ -47,7 +45,7 @@ export default function ProfileMenu() {
   return (
     <div className="pm-wrap" ref={ref} data-atheme={themeId}>
       <button type="button" className="pm-trigger" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <span className="pm-avatar">{initials(user.name)}</span>
+        <Avatar name={user.name} photo={user.photo} className="h-[34px] w-[34px] text-[13px]" />
         <span className="pm-first hidden sm:block">{user.name.split(' ')[0]}</span>
         <ChevronDown className={`hidden sm:block w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -63,7 +61,7 @@ export default function ProfileMenu() {
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           >
             <div className="pm-head">
-              <span className="pm-avatar lg">{initials(user.name)}</span>
+              <Avatar name={user.name} photo={user.photo} className="h-12 w-12 text-base" />
               <div className="min-w-0">
                 <b>{user.name}</b>
                 <small>{user.email}</small>

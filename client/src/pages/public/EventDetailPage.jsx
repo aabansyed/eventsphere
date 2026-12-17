@@ -6,16 +6,18 @@ import Img from '../../components/common/Img';
 import PublicLayout from '../../components/layout/PublicLayout';
 import Reveal from '../../components/motion/Reveal';
 import SplitText from '../../components/motion/SplitText';
+import Avatar from '../../components/common/Avatar';
 import { getPrice, priceStatus } from '../../config/seats';
 import { EVENT_POSTERS } from '../../config/themeImages';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
+import { passApi } from '../../services/api';
 
 export default function EventDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { theme, themeId } = useTheme();
-  const { user, expos, registeredExpoIds, registerForExpo, cancelRegistration, getSeatsLeft, walletBalance } =
+  const { user, expos, registeredExpoIds, registerForExpo, cancelRegistration, getSeatsLeft, walletBalance, getPhoto } =
     useAppState();
   const isLuxe = themeId === 'midnightLuxe';
   const accentBg = isLuxe ? 'bg-[#D4AF37]' : 'bg-[#42D6C5]';
@@ -27,7 +29,11 @@ export default function EventDetailPage() {
   const fill = Math.round(((expo.seatsTotal - seatsLeft) / expo.seatsTotal) * 100);
 
   const [error, setError] = useState('');
-  useEffect(() => setError(''), [expo.id, user?.email]);
+  const [mailNote, setMailNote] = useState('');
+  useEffect(() => {
+    setError('');
+    setMailNote('');
+  }, [expo.id, user?.email]);
 
   const handleRegister = () => {
     if (!user) {
@@ -36,6 +42,25 @@ export default function EventDetailPage() {
     }
     const result = registerForExpo(expo.id);
     setError(result.ok ? '' : result.error);
+    if (!result.ok) return;
+    setMailNote('Sending your pass…');
+    passApi
+      .send({
+        name: user.name,
+        email: user.email,
+        title: expo.title,
+        date: expo.date || '',
+        time: expo.timeSlot || '',
+        venue: [expo.venue, expo.city].filter(Boolean).join(', '),
+        price,
+      })
+      .then((res) =>
+        setMailNote(
+          res.emailSent
+            ? `Your pass was emailed to ${user.email}.`
+            : 'You are registered, but the pass email could not be sent right now.'
+        )
+      );
   };
 
   // Hero parallax
@@ -120,11 +145,11 @@ export default function EventDetailPage() {
               </Reveal>
             </div>
 
-            {EVENT_POSTERS[expo.id] && (
+            {(expo.poster || EVENT_POSTERS[expo.id]) && (
               <Reveal className="mt-14">
                 <p className={`text-[11px] font-semibold uppercase tracking-[0.24em] ${theme.accentTextClass}`}>Official poster</p>
                 <Img
-                  src={EVENT_POSTERS[expo.id]}
+                  src={expo.poster || EVENT_POSTERS[expo.id]}
                   alt={`${expo.title} poster`}
                   className="mt-5 w-full max-w-md rounded-xl border border-white/10"
                 />
@@ -145,7 +170,14 @@ export default function EventDetailPage() {
                       ...(expo.timeSlot ? [['Time', expo.timeSlot]] : []),
                       ['Venue', expo.venue],
                       ...(expo.city ? [['City', expo.city]] : []),
-                      ...(expo.exhibitorName ? [['Hosted by', expo.exhibitorName]] : []),
+                      ...(expo.exhibitorName
+                        ? [['Hosted by', (
+                            <span key="host" className="inline-flex items-center gap-2">
+                              <Avatar name={expo.exhibitorName} photo={getPhoto(expo.exhibitorEmail)} className="h-8 w-8 text-[10px]" />
+                              {expo.exhibitorName}
+                            </span>
+                          )]]
+                        : []),
                     ].map(([k, v]) => (
                       <div key={k} className="flex justify-between gap-4 border-b border-white/10 py-3">
                         <dt className="text-zinc-500">{k}</dt>
@@ -189,6 +221,7 @@ export default function EventDetailPage() {
                       <p className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/15 py-3.5 text-sm font-semibold text-emerald-200">
                         <CheckCircle2 className="h-4 w-4" /> You are registered
                       </p>
+                      {mailNote && <p role="status" className="mt-2 text-center text-xs text-zinc-400">{mailNote}</p>}
                       <button
                         type="button"
                         onClick={() => {

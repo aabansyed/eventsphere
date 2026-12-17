@@ -6,8 +6,7 @@ import {
   Inbox,
   LayoutDashboard,
   MessageSquare,
-  Settings,
-  ShieldCheck,
+  User,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -19,6 +18,7 @@ import ContactLeadsPanel from '../../components/admin/ContactLeadsPanel';
 import ExhibitionRequestPanel from '../../components/admin/ExhibitionRequestPanel';
 import ExhibitorRequestsPanel from '../../components/admin/ExhibitorRequestsPanel';
 import ExhibitorsTable from '../../components/admin/ExhibitorsTable';
+import AdminProfilePanel from '../../components/admin/AdminProfilePanel';
 import StatusBadge from '../../components/common/StatusBadge';
 import PerformanceAreaChart from '../../components/dashboard/PerformanceAreaChart';
 import DashboardLayout from '../../components/layout/DashboardLayout';
@@ -28,15 +28,15 @@ import { useTheme } from '../../context/ThemeContext';
 import { ANALYTICS_DATA } from '../../data/mockData';
 
 const ADMIN_NAV = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'Overview' },
-  { id: 'events', label: 'Events', icon: Calendar, group: 'Manage' },
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'leads', label: 'Contact Leads', icon: Inbox },
+  { id: 'attendees', label: 'Attendees', icon: Users },
   { id: 'exhibitors', label: 'Exhibitors', icon: Building2 },
   { id: 'exhibitor-requests', label: 'Exhibitor Requests', icon: UserCheck },
-  { id: 'attendees', label: 'Attendees', icon: Users },
-  { id: 'leads', label: 'Contact Leads', icon: Inbox },
-  { id: 'messages', label: 'Messages', icon: MessageSquare },
+  { id: 'events', label: 'Exhibition', icon: Calendar },
   { id: 'applications', label: 'Exhibition Request', icon: ClipboardCheck },
-  { id: 'settings', label: 'Settings', icon: Settings, group: 'System' },
+  { id: 'messages', label: 'Messages', icon: MessageSquare },
+  { id: 'profile', label: 'Profile', icon: User },
 ];
 
 export default function AdminDashboard() {
@@ -45,7 +45,6 @@ export default function AdminDashboard() {
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [searchQuery, setSearchQuery] = useState('');
-  const [liveFeedEnabled, setLiveFeedEnabled] = useState(true);
   const [exportToast, setExportToast] = useState(false);
 
   const firstName = (user?.name || 'Ravi Shankar').split(' ')[0];
@@ -83,8 +82,6 @@ export default function AdminDashboard() {
       onSelectTab={setActiveTab}
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
-      liveFeedEnabled={liveFeedEnabled}
-      onToggleLiveFeed={() => setLiveFeedEnabled((p) => !p)}
     >
       {/* ===================================================================== */}
       {/* TAB 1: OVERVIEW DASHBOARD                                             */}
@@ -182,32 +179,9 @@ export default function AdminDashboard() {
       {activeTab === 'applications' && <ExhibitionRequestPanel searchQuery={searchQuery} />}
 
       {/* ===================================================================== */}
-      {/* TAB 10: SETTINGS                                                      */}
+      {/* TAB 6: PROFILE (admin personal info, photo, email & password)         */}
       {/* ===================================================================== */}
-      {activeTab === 'settings' && (
-        <div className={`rounded-2xl border p-6 space-y-4 ${theme.cardClass}`}>
-          <div className="flex items-center gap-2">
-            <ShieldCheck className={`w-5 h-5 ${theme.accentTextClass}`} />
-            <h2 className="text-lg font-bold text-white">Organizer Workspace Settings</h2>
-          </div>
-          <p className={`text-sm ${theme.textMutedClass}`}>
-            Configure live telemetry polling, exhibition approval rules, and API endpoint readiness.
-          </p>
-          <div className="p-4 rounded-xl bg-black/25 border border-white/10 flex items-center justify-between text-sm">
-            <div>
-              <div className="font-semibold text-white">Real-Time Operations Feed</div>
-              <div className="text-xs text-zinc-400">Stream attendee & booth alerts inside the dashboard</div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setLiveFeedEnabled((p) => !p)}
-              className={`px-4 py-2 rounded-full text-xs font-semibold cursor-pointer ${theme.primaryBtnClass}`}
-            >
-              {liveFeedEnabled ? 'Enabled' : 'Disabled'}
-            </button>
-          </div>
-        </div>
-      )}
+      {activeTab === 'profile' && <AdminProfilePanel />}
     </DashboardLayout>
   );
 }

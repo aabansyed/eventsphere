@@ -1,6 +1,7 @@
 // Seats aur ticket price ke rules — poori app yahin se padhti hai.
 
 export const MAX_SEATS = 1000; // Ek room / hall ki zyada se zyada seats
+export const MIN_EXHIBITION_SEATS = 50; // Exhibition form ki kam se kam seats
 export const DEFAULT_SEATS = 500;
 export const WALLET_START = 1000; // Demo wallet (USD). Asli payment gateway nahi hai.
 

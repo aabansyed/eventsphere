@@ -10,8 +10,9 @@ import {
   formatDateLong,
   getBookableDates,
 } from '../../config/exhibitions';
-import { MAX_SEATS } from '../../config/seats';
+import { MAX_SEATS, MIN_EXHIBITION_SEATS } from '../../config/seats';
 import { EXHIBITION_CATEGORIES } from '../../data/mockData';
+import { readImageFile } from '../../utils/image';
 
 const TOPICS = EXHIBITION_CATEGORIES.map((c) => c.name);
 
@@ -26,6 +27,7 @@ const EMPTY = {
   boothId: '',
   date: '',
   timeSlot: '',
+  poster: '',
 };
 
 /**
@@ -68,6 +70,24 @@ export default function RegisterExhibitionModal({ open, onClose }) {
   }, [form.boothId, form.date, getTakenSlots, booths]);
 
   if (!open) return null;
+
+  const seatsOutOfRange =
+    form.seats !== '' && (Number(form.seats) < MIN_EXHIBITION_SEATS || Number(form.seats) > MAX_SEATS);
+
+  const pickPoster = async (e) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    setError('');
+    const res = await readImageFile(file, { maxSide: 1200, maxMB: 5 });
+    if (!res.ok) {
+      input.value = '';
+      setError(res.error);
+      setForm((p) => ({ ...p, poster: '' }));
+      return;
+    }
+    setForm((p) => ({ ...p, poster: res.dataUrl }));
+  };
 
   const set = (key) => (e) => {
     setError('');
@@ -170,9 +190,25 @@ export default function RegisterExhibitionModal({ open, onClose }) {
               maxLength={1000}
               value={form.description}
               onChange={set('description')}
-              placeholder="What will visitors see or learn?"
+              placeholder="What will visitors see or learn? (at least 10 words)"
               className={inputCls}
             />
+          </div>
+
+          <div className="md:col-span-2">
+            <label className={labelCls} htmlFor="ex-poster">Official poster</label>
+            <input
+              id="ex-poster"
+              type="file"
+              required={!form.poster}
+              accept="image/jpeg,image/png,image/webp"
+              onChange={pickPoster}
+              className={`${inputCls} cursor-pointer file:mr-3 file:rounded-full file:border-0 file:bg-white/10 file:px-3 file:py-1 file:text-xs file:text-white`}
+            />
+            <p className="mt-1 text-xs text-zinc-500">JPG, PNG or WEBP, up to 5 MB. Shown on your event page after approval.</p>
+            {form.poster && (
+              <img src={form.poster} alt="Poster preview" className="mt-3 max-h-48 rounded-xl border border-white/10" />
+            )}
           </div>
 
           <div>
@@ -217,7 +253,7 @@ export default function RegisterExhibitionModal({ open, onClose }) {
               id="ex-seats"
               type="number"
               required
-              min={1}
+              min={MIN_EXHIBITION_SEATS}
               max={MAX_SEATS}
               step={1}
               value={form.seats}
@@ -225,8 +261,8 @@ export default function RegisterExhibitionModal({ open, onClose }) {
               placeholder={`e.g. 200 (max ${MAX_SEATS})`}
               className={inputCls}
             />
-            <p className={`mt-1 text-xs ${Number(form.seats) > MAX_SEATS ? 'text-rose-300' : 'text-zinc-500'}`}>
-              One room can hold at most {MAX_SEATS} seats.
+            <p className={`mt-1 text-xs ${seatsOutOfRange ? 'text-rose-300' : 'text-zinc-500'}`}>
+              Minimum {MIN_EXHIBITION_SEATS} seats. One room can hold at most {MAX_SEATS}.
             </p>
           </div>
 

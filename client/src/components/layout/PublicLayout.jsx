@@ -253,4 +253,4 @@ export default function PublicLayout({ children, overlayHeader = false, hideFoot
       <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
   );
-} 
+}

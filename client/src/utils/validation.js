@@ -33,6 +33,17 @@ export const validateText = (value, { label = 'This field', min = 1, max = LIMIT
   return v.length > max ? `${label} can be at most ${max} characters.` : '';
 };
 
+/** Lafz gintay hain (sirf nishan / dashes lafz nahi mane jate). */
+export const countWords = (value) => clean(value).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+
+/** Phone optional hai: 7 se 15 digits, shuru mein + aur beech mein space / dash chalta hai. */
+export const validatePhone = (value) => {
+  const v = clean(value);
+  if (!v) return '';
+  const digits = v.replace(/\D/g, '').length;
+  return /^\+?[0-9][0-9 ()-]*$/.test(v) && digits >= 7 && digits <= 15 ? '' : 'Enter a valid phone number, like +92 300 1234567.';
+};
+
 export const validateWebsite = (value) => {
   const v = clean(value);
   if (!v) return '';

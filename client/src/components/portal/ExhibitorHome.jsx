@@ -23,7 +23,7 @@ export default function ExhibitorHome({ name, onNavigate }) {
   const zone = hasBooth ? booths.find((b) => b.id === boothId)?.zone || 'North Wing' : 'Awaiting assignment';
   const approvedApps = approvedExhibitions.length;
   const docs = exhibitorProfile.documents || [];
-  const profileDone = Boolean(exhibitorProfile.tagline && exhibitorProfile.description && exhibitorProfile.website);
+  const profileDone = Boolean(exhibitorProfile.companyName && exhibitorProfile.category && exhibitorProfile.city);
 
   // Order matches the layers the stand is built from: floor, walls, signage, pedestals, counter, lighting.
   const steps = [

@@ -6,6 +6,8 @@ import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import contactRouter from './routes/contact.js';
 import eventsRouter from './routes/events.js';
+import passRouter from './routes/pass.js';
+import { checkMailer } from './utils/mailer.js';
 
 dotenv.config();
 
@@ -30,6 +32,7 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/events', eventsRouter);
 app.use('/api/contact', contactRouter);
+app.use('/api/pass', passRouter);
 
 // Errors mein stack trace bahar na jaye
 app.use((err, _req, res, _next) => {
@@ -51,6 +54,7 @@ async function start() {
 
   const server = app.listen(PORT, () => {
     console.log(`EventSphere server listening on http://localhost:${PORT}`);
+    checkMailer();
   });
   // Slow-request attacks ke liye timeouts
   server.headersTimeout = 10 * 1000;
