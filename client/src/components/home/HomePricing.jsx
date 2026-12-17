@@ -61,7 +61,7 @@ export default function HomePricing() {
           </span>
           <h2 className="mt-2 text-4xl leading-[1.1] text-white sm:text-5xl">Pick the space that fits your brand.</h2>
           <p className={`mt-4 text-base leading-relaxed ${theme.textMutedClass}`}>
-            Starting rates per expo. Live availability and exact booth numbers are on the interactive floor plan.
+            Starting rates per expo. Available booths are shown when you register an exhibition.
           </p>
         </Reveal>
 
@@ -114,8 +114,8 @@ export default function HomePricing() {
         </div>
 
         <Reveal delay={0.2} className="mt-10 text-center">
-          <Link to="/features/live-booth-mapping" className={`text-sm font-medium ${theme.accentTextClass} hover:underline`}>
-            See live availability on the floor plan →
+          <Link to="/events" className={`text-sm font-medium ${theme.accentTextClass} hover:underline`}>
+            Browse upcoming events →
           </Link>
         </Reveal>
       </div>

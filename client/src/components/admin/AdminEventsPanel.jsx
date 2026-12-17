@@ -91,6 +91,7 @@ export default function AdminEventsPanel({ searchQuery = '' }) {
                   <th className="py-2.5 pr-3 font-medium">Exhibitor</th>
                   <th className="py-2.5 pr-3 font-medium">Booth</th>
                   <th className="py-2.5 pr-3 font-medium">Type</th>
+                  <th className="py-2.5 pr-3 font-medium">Seats</th>
                   <th className="py-2.5 pr-6 font-medium">Fee</th>
                 </tr>
               </thead>
@@ -115,6 +116,7 @@ export default function AdminEventsPanel({ searchQuery = '' }) {
                       {e.floor && <div className="text-zinc-500 mt-0.5">{e.floor}</div>}
                     </td>
                     <td className="py-3.5 pr-3 text-zinc-300">{e.type}</td>
+                    <td className="py-3.5 pr-3 text-zinc-300">{e.seatsTotal}</td>
                     <td className="py-3.5 pr-6 text-zinc-300 whitespace-nowrap">{e.fee === 'Paid' ? e.ticketPrice : 'Free'}</td>
                   </tr>
                 ))}

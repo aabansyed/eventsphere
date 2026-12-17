@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import IntroSplash from './components/IntroSplash';
 import CustomCursor from './components/motion/CustomCursor';
+import RoccoChat from './components/rocco/RoccoChat';
 import SpotlightEffect from './components/motion/SpotlightEffect';
 import { AppStateProvider } from './context/AppStateContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -126,6 +127,8 @@ export default function App() {
             <SpotlightEffect />
             <CustomCursor />
             <AnimatedRoutes />
+            {/* Attendee website ka chat assistant */}
+            <RoccoChat />
           </BrowserRouter>
         </AppStateProvider>
       </ThemeProvider>

@@ -1,0 +1,103 @@
+/* Theme colors: sirf yahan se badlein */
+.rocco-luxe {
+  --r-bg: #171717;
+  --r-surface: #212121;
+  --r-line: rgba(212, 175, 55, 0.22);
+  --r-accent: #d4af37;
+  --r-grad: linear-gradient(135deg, #e5c158, #b89024);
+  --r-on-accent: #171717;
+  --r-text: #f5e6c8;
+  --r-muted: #9ca3af;
+  --r-glow: rgba(212, 175, 55, 0.14);
+}
+.rocco-noir {
+  --r-bg: #0b1220;
+  --r-surface: #18263b;
+  --r-line: rgba(71, 123, 255, 0.28);
+  --r-accent: #42d6c5;
+  --r-grad: linear-gradient(135deg, #477bff, #42d6c5);
+  --r-on-accent: #07101f;
+  --r-text: #f0f4ff;
+  --r-muted: #94a3b8;
+  --r-glow: rgba(71, 123, 255, 0.2);
+}
+
+.rocco button { cursor: pointer; }
+.rocco button:disabled { cursor: default; opacity: 0.4; }
+.rocco button:focus-visible, .rocco a:focus-visible { outline: 2px solid var(--r-accent); outline-offset: 2px; }
+
+.rocco-launcher {
+  position: fixed; right: 20px; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 60;
+  display: flex; align-items: center; gap: 0.55rem; height: 54px; padding: 0 1.35rem 0 6px; border-radius: 999px; border: 0;
+  background: var(--r-grad); color: var(--r-on-accent); font-size: 14px; font-weight: 600;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), 0 0 0 6px var(--r-glow);
+  transition: transform 0.25s, box-shadow 0.25s;
+}
+.rocco-launcher svg { width: 20px; height: 20px; }
+.rocco-launcher img { width: 42px; height: 42px; flex: none; border-radius: 50%; background: #0d0d10; }
+.rocco-launcher:hover { transform: translateY(-2px); }
+.rocco-launcher.is-open { width: 54px; padding: 0; justify-content: center; }
+.rocco-launcher.is-lifted { transform: translateY(-72px); }
+
+.rocco-panel {
+  position: fixed; right: 20px; bottom: 90px; z-index: 61; transform-origin: bottom right;
+  display: flex; flex-direction: column; width: 390px; height: min(620px, calc(100dvh - 120px));
+  overflow: hidden; border-radius: 24px; border: 1px solid var(--r-line); background: var(--r-bg); color: var(--r-text);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65);
+}
+
+.rocco-head {
+  display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1rem 1rem 1.15rem;
+  border-bottom: 1px solid var(--r-line); background: radial-gradient(120% 160% at 0% 0%, var(--r-glow), transparent 60%);
+}
+.rocco-avatar { width: 46px; height: 46px; flex: none; object-fit: cover; border-radius: 14px; border: 1px solid var(--r-line); background: radial-gradient(circle at 50% 35%, var(--r-glow), #0d0d10 75%); }
+.rocco-title { flex: 1; min-width: 0; }
+.rocco-title h2 { font-family: var(--font-display, Georgia, serif); font-size: 22px; line-height: 1.1; color: #fff; }
+.rocco-title p { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--r-muted); }
+.rocco-head button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; border: 0; background: transparent; color: var(--r-muted); transition: background 0.2s, color 0.2s; }
+.rocco-head button:not(:disabled):hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.rocco-head button svg { width: 16px; height: 16px; }
+
+.rocco-list { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 1.15rem; display: flex; flex-direction: column; gap: 0.9rem; }
+.rocco-welcome { margin: auto 0; }
+.rocco-welcome h3 { font-family: var(--font-display, Georgia, serif); font-size: 30px; line-height: 1.15; color: #fff; }
+.rocco-welcome h3 em { display: block; color: var(--r-accent); }
+.rocco-welcome p { margin-top: 0.6rem; font-size: 13px; line-height: 1.6; color: var(--r-muted); }
+.rocco-chips { display: grid; gap: 0.5rem; margin-top: 1.25rem; }
+.rocco-chips button { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 0.95rem; border-radius: 14px; border: 1px solid var(--r-line); background: var(--r-surface); color: var(--r-text); font-size: 13px; text-align: left; transition: border-color 0.2s, transform 0.2s; }
+.rocco-chips button:hover { border-color: var(--r-accent); transform: translateX(3px); }
+.rocco-chips svg { width: 15px; height: 15px; color: var(--r-accent); }
+
+.rocco-msg { display: flex; flex-direction: column; align-items: flex-start; max-width: 88%; }
+.rocco-msg.is-user { align-self: flex-end; align-items: flex-end; }
+.rocco-bubble { padding: 0.7rem 0.95rem; border-radius: 18px; font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.is-bot .rocco-bubble { background: var(--r-surface); border: 1px solid var(--r-line); border-bottom-left-radius: 6px; }
+.is-user .rocco-bubble { background: var(--r-grad); color: var(--r-on-accent); font-weight: 500; border-bottom-right-radius: 6px; }
+.is-error .rocco-bubble { border-color: #fb7185; color: #fecdd3; }
+.rocco-sources { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.5rem; }
+.rocco-sources span { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--r-muted); }
+.rocco-sources a { padding: 0.25rem 0.65rem; border-radius: 999px; border: 1px solid var(--r-line); font-size: 11.5px; color: var(--r-accent); transition: background 0.2s; }
+.rocco-sources a:hover { background: var(--r-glow); }
+
+.rocco-typing { display: flex; gap: 5px; padding-block: 1rem; }
+.rocco-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--r-accent); animation: rocco-dot 1.2s infinite ease-in-out; }
+.rocco-typing i:nth-child(2) { animation-delay: 0.15s; }
+.rocco-typing i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes rocco-dot { 0%, 70%, 100% { opacity: 0.3; transform: translateY(0); } 35% { opacity: 1; transform: translateY(-4px); } }
+
+.rocco-form { padding: 0.8rem 0.9rem max(0.7rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--r-line); }
+.rocco-inputwrap { display: flex; align-items: flex-end; gap: 0.5rem; padding: 0.35rem 0.35rem 0.35rem 0.95rem; border-radius: 18px; border: 1px solid var(--r-line); background: var(--r-surface); transition: border-color 0.2s; }
+.rocco-inputwrap:focus-within { border-color: var(--r-accent); }
+.rocco-inputwrap textarea { flex: 1; min-width: 0; resize: none; max-height: 96px; field-sizing: content; padding: 0.55rem 0; border: 0; outline: 0; box-shadow: none !important; background: transparent; color: #fff; font-size: 14px; line-height: 1.45; }
+.rocco-inputwrap textarea::placeholder { color: var(--r-muted); }
+.rocco-inputwrap button { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border: 0; border-radius: 13px; background: var(--r-grad); color: var(--r-on-accent); }
+.rocco-inputwrap button svg { width: 18px; height: 18px; }
+.rocco-form small { display: block; margin-top: 0.45rem; text-align: center; font-size: 10.5px; color: var(--r-muted); }
+
+/* Phone (portrait ya landscape): poori screen */
+@media (max-width: 639px), (max-height: 500px) {
+  .rocco-panel { inset: 0; width: 100%; height: 100dvh; border: 0; border-radius: 0; }
+  .rocco-launcher { right: 16px; width: 54px; padding: 0; justify-content: center; }
+  .rocco-launcher span, .rocco-launcher.is-open { display: none; }
+  .rocco-inputwrap textarea { font-size: 16px; } /* iOS zoom rokne ke liye */
+}

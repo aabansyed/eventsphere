@@ -10,6 +10,7 @@ import {
   formatDateLong,
   getBookableDates,
 } from '../../config/exhibitions';
+import { MAX_SEATS } from '../../config/seats';
 import { EXHIBITION_CATEGORIES } from '../../data/mockData';
 
 const TOPICS = EXHIBITION_CATEGORIES.map((c) => c.name);
@@ -21,6 +22,7 @@ const EMPTY = {
   type: EXHIBITION_TYPES[0],
   fee: FEE_OPTIONS[0],
   feeAmount: '',
+  seats: '',
   boothId: '',
   date: '',
   timeSlot: '',
@@ -208,6 +210,25 @@ export default function RegisterExhibitionModal({ open, onClose }) {
               />
             </div>
           )}
+
+          <div className="md:col-span-2">
+            <label className={labelCls} htmlFor="ex-seats">Seats</label>
+            <input
+              id="ex-seats"
+              type="number"
+              required
+              min={1}
+              max={MAX_SEATS}
+              step={1}
+              value={form.seats}
+              onChange={set('seats')}
+              placeholder={`e.g. 200 (max ${MAX_SEATS})`}
+              className={inputCls}
+            />
+            <p className={`mt-1 text-xs ${Number(form.seats) > MAX_SEATS ? 'text-rose-300' : 'text-zinc-500'}`}>
+              One room can hold at most {MAX_SEATS} seats.
+            </p>
+          </div>
 
           <div className="md:col-span-2">
             <label className={labelCls} htmlFor="ex-booth">Booth</label>

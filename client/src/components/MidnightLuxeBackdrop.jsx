@@ -1,11 +1,8 @@
-import Img from '../common/Img';
-
 export default function MidnightLuxeBackdrop() {
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none select-none bg-[#171717]">
       {/* Real Auditorium Conference Photography */}
-      <Img
-        loading="eager"
+      <img
         src="/images/hero-auditorium.jpg"
         alt=""
         className="absolute right-0 top-0 h-full w-full lg:w-[74%] object-cover object-center opacity-80"

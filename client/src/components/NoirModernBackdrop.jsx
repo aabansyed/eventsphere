@@ -1,11 +1,8 @@
-import Img from '../common/Img';
-
 export default function NoirModernBackdrop() {
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none select-none bg-[#0B1220]">
       {/* Real Global Exhibition Skyline Photography */}
-      <Img
-        loading="eager"
+      <img
         src="/images/hero-globe-skyline.jpg"
         alt=""
         className="absolute right-0 top-0 h-full w-full lg:w-[72%] object-cover object-center opacity-85"

@@ -70,11 +70,6 @@ export default function AboutPage() {
               Explore live expos
             </Link>
           </Magnetic>
-          <Magnetic>
-            <Link to="/features" className={`inline-flex rounded-full px-7 py-3 text-sm font-medium ${theme.outlineBtnClass}`}>
-              Platform features
-            </Link>
-          </Magnetic>
         </div>
       </PageHero>
 

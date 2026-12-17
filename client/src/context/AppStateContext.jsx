@@ -434,14 +434,12 @@ export function AppStateProvider({ children }) {
   };
 
   const submitExpoApplication = (payload) => {
-    if (!isValidSeats(payload.seats)) return { ok: false, error: 'Seats must be between 1 and 1000.' };
     const newApp = {
       id: `app-${Date.now()}`,
       submittedAt: new Date().toISOString().slice(0, 10),
       status: 'Pending',
       documents: ['Company_Profile_2026.pdf'],
       ...payload,
-      seats: Number(payload.seats),
     };
     setApplications((prev) => [newApp, ...prev]);
     addNotification('Application Submitted', `Applied for ${payload.expoName}.`, 'admin');
@@ -475,6 +473,9 @@ export function AppStateProvider({ children }) {
     if (payload.fee === 'Paid' && !(Number(payload.feeAmount) > 0)) {
       return { ok: false, error: 'Enter the fee amount for a paid exhibition.' };
     }
+    if (!isValidSeats(payload.seats)) {
+      return { ok: false, error: 'Seats must be a whole number between 1 and 1000.' };
+    }
     const booth = booths.find((b) => b.id === payload.boothId);
     if (!booth || booth.status !== 'Available') return { ok: false, error: 'That booth is no longer available.' };
     if (!payload.date) return { ok: false, error: 'Please select a date.' };
@@ -495,6 +496,7 @@ export function AppStateProvider({ children }) {
       topic,
       description,
       type: payload.type,
+      seats: Number(payload.seats),
       fee: payload.fee,
       feeAmount: payload.fee === 'Paid' ? Number(payload.feeAmount) : 0,
       boothId: booth.id,
@@ -586,7 +588,7 @@ export function AppStateProvider({ children }) {
           venue: `Booth ${targetApp.boothId}${booth?.floor ? ` · ${booth.floor}` : ''}`,
           city: targetApp.city || '',
           image: '/images/expo-summit-hall.jpg',
-          seatsTotal: DEFAULT_SEATS,
+          seatsTotal: clampSeats(targetApp.seats),
           seatsBooked: 0,
           exhibitorsCount: 1,
           boothsTotal: 1,
@@ -637,12 +639,6 @@ export function AppStateProvider({ children }) {
       )
     );
     const boothToUse = assignBoothId || targetApp?.preferredBooth;
-    // Approve hone par application ki seats event ki total seats ban jati hain
-    if (decision === 'Approved' && targetApp?.seats) {
-      setExpos((prev) =>
-        prev.map((e) => (e.id === targetApp.expoId ? { ...e, seatsTotal: clampSeats(targetApp.seats) } : e))
-      );
-    }
     if (decision === 'Approved' && boothToUse) {
       setBooths((prev) =>
         prev.map((b) =>

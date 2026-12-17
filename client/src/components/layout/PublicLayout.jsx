@@ -5,6 +5,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import EventSphereLogo from '../common/EventSphereLogo';
+import BookmarksMenu from './BookmarksMenu';
 import Footer from './Footer';
 import NotificationCenter from './NotificationCenter';
 import ProfileMenu from './ProfileMenu';
@@ -88,7 +89,7 @@ export default function PublicLayout({ children, overlayHeader = false, hideFoot
               }`
         }`}
       >
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-12 h-[82px] flex items-center justify-between gap-4">
+        <div className="max-w-[1380px] mx-auto px-3 max-[359px]:px-2 sm:px-6 lg:px-12 h-[82px] flex items-center justify-between gap-2 max-[359px]:gap-1 sm:gap-4">
           <EventSphereLogo />
 
           {/* Center Nav Links */}
@@ -125,14 +126,14 @@ export default function PublicLayout({ children, overlayHeader = false, hideFoot
           </nav>
 
           {/* Right Action Controls */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 max-[359px]:gap-1 sm:gap-3">
             {/* Search */}
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Search (Ctrl K)"
               title="Search (Ctrl K)"
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-white/85 transition hover:bg-white/[0.09]"
+              className="flex h-10 w-10 shrink-0 max-sm:hidden cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-white/85 transition hover:bg-white/[0.09]"
             >
               <Search className="h-[16px] w-[16px]" />
             </button>
@@ -140,8 +141,12 @@ export default function PublicLayout({ children, overlayHeader = false, hideFoot
             {/* Notifications */}
             <NotificationCenter />
 
-            {/* Theme Switcher Button (Sun/Moon matching screenshot) */}
-            <ThemeIconButton />
+            {/* Bookmarked events */}
+            <BookmarksMenu />
+
+            <div className="hidden sm:block">
+              <ThemeIconButton />
+            </div>
 
             {user ? (
               <ProfileMenu />
@@ -166,7 +171,7 @@ export default function PublicLayout({ children, overlayHeader = false, hideFoot
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-label="Toggle mobile menu"
-              className="lg:hidden w-10 h-10 rounded-full border border-white/15 bg-white/[0.04] flex items-center justify-center text-white cursor-pointer"
+              className="lg:hidden w-9 h-9 shrink-0 sm:w-10 sm:h-10 rounded-full border border-white/15 bg-white/[0.04] flex items-center justify-center text-white cursor-pointer"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -182,6 +187,20 @@ export default function PublicLayout({ children, overlayHeader = false, hideFoot
                 : 'bg-[#18263B]/95 border-[#477BFF]/30'
             }`}
           >
+            {/* Phone par Search aur Theme yahan */}
+            <div className="flex sm:hidden items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  setSearchOpen(true);
+                }}
+                className="flex flex-1 items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-zinc-300 hover:bg-white/5 cursor-pointer"
+              >
+                <Search className="h-4 w-4" /> Search
+              </button>
+              <ThemeIconButton />
+            </div>
             {NAV_ITEMS.map((item) => (
               <Link
                 key={item.to}
@@ -234,4 +253,4 @@ export default function PublicLayout({ children, overlayHeader = false, hideFoot
       <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
   );
-}
+} 

@@ -59,6 +59,7 @@ export default function ExhibitionRequestPanel({ searchQuery = '' }) {
               <th className="pb-3">Heading / Topic</th>
               <th className="pb-3">Type</th>
               <th className="pb-3">Fee</th>
+              <th className="pb-3">Seats</th>
               <th className="pb-3">Booth</th>
               <th className="pb-3">Date & Time</th>
               <th className="pb-3">Status</th>
@@ -66,7 +67,7 @@ export default function ExhibitionRequestPanel({ searchQuery = '' }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-white/10">
-            {rows.length === 0 && <EmptyRow colSpan={8} text="No exhibition requests match." />}
+            {rows.length === 0 && <EmptyRow colSpan={9} text="No exhibition requests match." />}
             {rows.map((app) => (
               <tr key={app.id}>
                 <td className="py-3.5 pr-3">
@@ -76,6 +77,7 @@ export default function ExhibitionRequestPanel({ searchQuery = '' }) {
                 <td className="py-3.5 pr-3 text-white max-w-[200px] truncate">{app.topic}</td>
                 <td className="py-3.5 pr-3 text-zinc-300">{app.type}</td>
                 <td className="py-3.5 pr-3 text-zinc-300 whitespace-nowrap">{feeLabel(app)}</td>
+                <td className="py-3.5 pr-3 text-zinc-300">{app.seats}</td>
                 <td className="py-3.5 pr-3 text-white whitespace-nowrap">
                   <div>{app.boothId}</div>
                   <div className="text-zinc-400">{app.boothSize}</div>
@@ -115,6 +117,7 @@ export default function ExhibitionRequestPanel({ searchQuery = '' }) {
                 ['Category', openApp.category],
                 ['Type', openApp.type],
                 ['Fee', feeLabel(openApp)],
+                ['Seats', openApp.seats],
                 ['Booth', `${openApp.boothId} (${openApp.boothSize})`],
                 ['Date', formatDate(openApp.date)],
                 ['Time slot', openApp.timeSlot],

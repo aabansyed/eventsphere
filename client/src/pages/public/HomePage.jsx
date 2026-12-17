@@ -41,7 +41,7 @@ export default function HomePage() {
   return (
     <PublicLayout overlayHeader>
       {/* 1. CINEMATIC HERO SECTION */}
-      <section ref={heroRef} className="relative min-h-[780px] lg:min-h-[840px] w-full flex flex-col justify-between overflow-hidden pt-[82px]">
+      <section ref={heroRef} className="relative min-h-[660px] sm:min-h-[720px] lg:min-h-[840px] w-full flex flex-col justify-between overflow-hidden pt-[82px]">
         <motion.div style={{ y: bgY, scale: bgScale }} className="absolute inset-0">
           {isLuxe ? <MidnightLuxeBackdrop /> : <NoirModernBackdrop />}
         </motion.div>
@@ -166,8 +166,8 @@ export default function HomePage() {
                 </div>
                 <div className="pt-2 flex items-center gap-3">
                   <Link
-                    to="/events#floor-plan"
-                    aria-label="Open interactive floor plan"
+                    to="/events"
+                    aria-label="Browse events"
                     className="w-7 h-7 rounded-full border border-[#42D6C5]/40 bg-[#42D6C5]/10 hover:bg-[#42D6C5]/25 flex items-center justify-center text-[#42D6C5] transition"
                   >
                     <ArrowRight className="w-3.5 h-3.5" />
