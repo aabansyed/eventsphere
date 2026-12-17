@@ -165,6 +165,7 @@ export default function RegisterExhibitionModal({ open, onClose }) {
               id="ex-desc"
               required
               rows={4}
+              maxLength={1000}
               value={form.description}
               onChange={set('description')}
               placeholder="What will visitors see or learn?"
@@ -198,6 +199,7 @@ export default function RegisterExhibitionModal({ open, onClose }) {
                 type="number"
                 required
                 min={1}
+                max={10000}
                 step={1}
                 value={form.feeAmount}
                 onChange={set('feeAmount')}

@@ -71,7 +71,26 @@ export const analyticsApi = {
 };
 
 export const contactApi = {
-  // Backend target: POST /api/contact
-  submit: (payload) =>
-    simulateNetwork({ ok: true, ticketId: `TKT-${Math.floor(1000 + Math.random() * 9000)}`, ...payload }),
+  // POST /api/contact (server/src/routes/contact.js)
+  submit: async (payload) => {
+    // Server band ho to bhi lead save ho jaye, bas email nahi jayegi
+    const offline = () => ({ ok: true, emailSent: false, ticketId: `TKT-${Math.floor(100000 + Math.random() * 900000)}` });
+    try {
+      const res = await fetch(`${API_BASE_URL}/contact`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (res.status === 400 || res.status === 413 || res.status === 429) {
+        const data = await res.json().catch(() => ({}));
+        return { ok: false, error: data.message || 'Your message could not be sent. Please try again later.' };
+      }
+      if (!res.ok) return offline();
+      const data = await res.json();
+      return { ok: true, ticketId: data.ticketId, emailSent: Boolean(data.emailSent) };
+    } catch {
+      return offline();
+    }
+  },
 };

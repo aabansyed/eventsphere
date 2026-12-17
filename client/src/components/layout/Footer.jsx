@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
+import { clean, rateLimit, validateEmail, waitText } from '../../utils/validation';
 import EventSphereLogo from '../common/EventSphereLogo';
 import Magnetic from '../motion/Magnetic';
 import Reveal from '../motion/Reveal';
@@ -50,13 +51,19 @@ export default function Footer() {
 
   const subscribe = (e) => {
     e.preventDefault();
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
-      setError('Please enter a valid email address.');
+    const invalid = validateEmail(email);
+    if (invalid) {
+      setError(invalid);
+      return;
+    }
+    const limit = rateLimit('newsletter', 3, 10 * 60 * 1000);
+    if (!limit.ok) {
+      setError(`Too many attempts. Please try again in ${waitText(limit.retryInSec)}.`);
       return;
     }
     setError('');
     setDone(true);
-    addNotification('Subscribed', `${email} will receive EventSphere expo updates.`);
+    addNotification('Subscribed', `${clean(email)} will receive EventSphere expo updates.`);
   };
 
   return (
@@ -96,6 +103,7 @@ export default function Footer() {
                   <input
                     type="email"
                     value={email}
+                    maxLength={254}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@company.com"
                     aria-label="Email address"

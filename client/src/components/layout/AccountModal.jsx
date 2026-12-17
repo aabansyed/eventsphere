@@ -98,7 +98,7 @@ export default function AccountModal({ open, initialTab = 'profile', onClose }) 
           ) : (
             <form onSubmit={savePassword} noValidate>
               <Field label="Current password" type="password" value={pw.current} onChange={(e) => setPw((p) => ({ ...p, current: e.target.value }))} autoComplete="current-password" />
-              <Field label="New password" type="password" value={pw.next} onChange={(e) => setPw((p) => ({ ...p, next: e.target.value }))} autoComplete="new-password" hint="At least 6 characters." />
+              <Field label="New password" type="password" value={pw.next} onChange={(e) => setPw((p) => ({ ...p, next: e.target.value }))} autoComplete="new-password" hint="8+ characters with a letter and a number." />
               <Field label="Confirm new password" type="password" value={pw.confirm} onChange={(e) => setPw((p) => ({ ...p, confirm: e.target.value }))} autoComplete="new-password" />
               <button type="submit" className="auth-btn" disabled={busy}>
                 {busy ? <Loader2 className="animate-spin" /> : 'Update password'}

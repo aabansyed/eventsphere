@@ -19,6 +19,7 @@ import RegisterExhibitionModal from '../../components/portal/RegisterExhibitionM
 import { formatDate } from '../../config/exhibitions';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
+import { clean, rateLimit, validateText, validateWebsite } from '../../utils/validation';
 import { EXHIBITION_CATEGORIES } from '../../data/mockData';
 
 // Main sidebar links
@@ -89,14 +90,23 @@ export default function ExhibitorDashboard() {
 
   const handleSaveCompany = (e) => {
     e.preventDefault();
+    const invalid =
+      validateText(company.companyName, { label: 'Company name', min: 2 }) ||
+      validateText(company.tagline, { label: 'Tagline', max: 120, required: false }) ||
+      validateWebsite(company.website) ||
+      validateText(company.description, { label: 'Description', max: 1000, required: false });
+    if (invalid) {
+      window.alert(invalid);
+      return;
+    }
     // City aur country locked hain, sirf baqi fields save hoti hain
     setExhibitorProfile((prev) => ({
       ...prev,
-      companyName: company.companyName,
-      tagline: company.tagline,
+      companyName: clean(company.companyName),
+      tagline: clean(company.tagline),
       category: company.category,
-      website: company.website,
-      description: company.description,
+      website: clean(company.website),
+      description: clean(company.description),
     }));
     setCompanySaved(true);
     setTimeout(() => setCompanySaved(false), 2500);
@@ -104,8 +114,13 @@ export default function ExhibitorDashboard() {
 
   const handleSendMessage = (e) => {
     e.preventDefault();
-    if (!msgText.trim()) return;
-    sendExhibitorMessage(activeChannel, msgText);
+    if (!clean(msgText)) return;
+    const invalid = validateText(msgText, { label: 'Message', max: 500 });
+    if (invalid || !rateLimit('portal-chat', 20, 60 * 1000).ok) {
+      window.alert(invalid || 'You are sending messages too quickly. Please wait a minute.');
+      return;
+    }
+    sendExhibitorMessage(activeChannel, clean(msgText));
     setMsgText('');
   };
 
@@ -412,6 +427,7 @@ export default function ExhibitorDashboard() {
             <input
               type="text"
               value={msgText}
+              maxLength={500}
               onChange={(e) => setMsgText(e.target.value)}
               placeholder={`Message ${activeChannel}...`}
               className={`flex-1 px-4 py-2.5 rounded-xl text-sm border ${theme.inputClass}`}

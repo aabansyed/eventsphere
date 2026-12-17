@@ -23,6 +23,7 @@ import { TextFilters } from '../../components/page/Tabs';
 import { PAGE_IMAGES } from '../../config/homeImages';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
+import { clean, rateLimit, validateText, waitText } from '../../utils/validation';
 import { EXHIBITION_CATEGORIES } from '../../data/mockData';
 import { exhibitorsApi } from '../../services/api';
 
@@ -62,8 +63,14 @@ export default function ExhibitorsPage() {
 
   const handleSendInquiry = async (e) => {
     e.preventDefault();
-    if (!inquiryMessage.trim() || !selectedExhibitor) return;
-    await exhibitorsApi.sendMessage(selectedExhibitor.id, { message: inquiryMessage });
+    if (!selectedExhibitor) return;
+    const invalid = validateText(inquiryMessage, { label: 'Message', min: 5, max: 1000 });
+    const limit = invalid ? { ok: true } : rateLimit('inquiry', 5, 10 * 60 * 1000);
+    if (invalid || !limit.ok) {
+      window.alert(invalid || `Too many messages. Please try again in ${waitText(limit.retryInSec)}.`);
+      return;
+    }
+    await exhibitorsApi.sendMessage(selectedExhibitor.id, { message: clean(inquiryMessage) });
     addNotification(
       'Exhibitor Message Sent',
       `Your inquiry was delivered to ${selectedExhibitor.name} (Booth ${selectedExhibitor.boothId}).`
@@ -293,6 +300,7 @@ export default function ExhibitorsPage() {
                 <>
                   <textarea
                     rows={3}
+                    maxLength={1000}
                     required
                     value={inquiryMessage}
                     onChange={(e) => setInquiryMessage(e.target.value)}

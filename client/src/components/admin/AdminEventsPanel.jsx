@@ -65,7 +65,7 @@ export default function AdminEventsPanel({ searchQuery = '' }) {
       {groups.length === 0 && (
         <div className={`rounded-2xl border p-10 text-center text-sm text-zinc-400 ${theme.cardClass}`}>
           <CalendarClock className={`w-8 h-8 mx-auto mb-3 ${theme.accentTextClass}`} />
-          No finalized exhibitions yet. Approve one from the Applications page and it will appear here.
+          No finalized exhibitions yet. Approve one from the Exhibition Request page and it will appear here.
         </div>
       )}
 

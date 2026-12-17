@@ -8,6 +8,7 @@ import PassCard from '../../components/auth/PassCard';
 import PasswordFields from '../../components/auth/PasswordFields';
 import { useAppState } from '../../context/AppStateContext';
 import { EXHIBITION_CATEGORIES } from '../../data/mockData';
+import { rateLimit, validateEmail, validateName, validateNewPassword, validateText, validateWebsite, waitText } from '../../utils/validation';
 
 const REDIRECT = { attendee: '/events', exhibitor: '/dashboard/exhibitor', admin: '/dashboard/admin' };
 const OTHER = '__other__';
@@ -89,20 +90,21 @@ function ExhibitorSignup() {
 
   const validate = () => {
     const n = {};
-    if (!form.fullName.trim()) n.fullName = 'Full name is required.';
-    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) n.email = 'Enter a valid email address.';
-    if (!form.organization.trim()) n.organization = 'Company name is required.';
-    if (form.website.trim() && !/^(https?:\/\/)?([\w-]+\.)+[\w-]{2,}(\/\S*)?$/i.test(form.website.trim())) {
-      n.website = 'Enter a valid website, like example.com.';
-    }
-    if (!form.country.trim()) n.country = 'Country is required.';
-    if (!form.city.trim()) n.city = 'City is required.';
-    if (form.category === OTHER && !form.otherCategory.trim()) n.otherCategory = 'Tell us your industry.';
-    if (form.expoId === OTHER && !form.otherExpo.trim()) n.otherExpo = 'Tell us which expo you are targeting.';
+    const checks = {
+      fullName: validateName(form.fullName),
+      email: validateEmail(form.email),
+      organization: validateText(form.organization, { label: 'Company name', min: 2 }),
+      website: validateWebsite(form.website),
+      country: validateName(form.country, 'Country'),
+      city: validateName(form.city, 'City'),
+      otherCategory: form.category === OTHER ? validateText(form.otherCategory, { label: 'Industry', min: 2 }) : '',
+      otherExpo: form.expoId === OTHER ? validateText(form.otherExpo, { label: 'Expo name', min: 3 }) : '',
+      password: validateNewPassword(form.password),
+    };
+    Object.entries(checks).forEach(([k, v]) => v && (n[k] = v));
     if (!doc) n.doc = 'Upload your company registration document.';
     else if (!DOC_TYPES.includes(doc.type)) n.doc = 'Use a PDF, JPG or PNG file.';
     else if (doc.size > MAX_DOC_BYTES) n.doc = 'File is too large. Maximum size is 5 MB.';
-    if (form.password.length < 6) n.password = 'Use at least 6 characters.';
     if (form.confirm !== form.password) n.confirm = 'Passwords do not match.';
     setErrors(n);
     return Object.keys(n).length === 0;
@@ -112,6 +114,11 @@ function ExhibitorSignup() {
     e.preventDefault();
     setFormError('');
     if (!validate()) return;
+    const limit = rateLimit('exhibitor-signup', 3, 10 * 60 * 1000);
+    if (!limit.ok) {
+      setFormError(`Too many attempts. Please try again in ${waitText(limit.retryInSec)}.`);
+      return;
+    }
     setLoading(true);
     const [res] = await Promise.all([
       register({ name: form.fullName, email: form.email, password: form.password, role: 'exhibitor' }),

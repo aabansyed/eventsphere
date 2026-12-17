@@ -59,7 +59,7 @@ export default function AdminHome({ name, onNavigate }) {
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
         <div className="xl:col-span-8">
-          <HallRadar booths={booths} pendingBoothIds={pending.map((a) => a.preferredBooth)} onOpen={() => onNavigate('booths')} />
+          <HallRadar booths={booths} pendingBoothIds={pending.map((a) => a.preferredBooth)} />
         </div>
         <div className="xl:col-span-4 portal-col">
           <DayArc />

@@ -12,6 +12,7 @@ import {
 import { DEFAULT_SEATS, WALLET_START, clampSeats, getPrice, isValidSeats } from '../config/seats';
 import { TIME_SLOTS, formatDate, getNow, isExhibitionOver } from '../config/exhibitions';
 import { INITIAL_CONTACT_LEADS } from '../data/adminSeed';
+import { LIMITS, clean, validateEmail, validateName, validateNewPassword, validateText } from '../utils/validation';
 
 const AUTH_STORAGE_KEY = 'eventsphere_auth_user';
 const BOOKMARKS_STORAGE_KEY = 'eventsphere_bookmarks';
@@ -310,8 +311,8 @@ export function AppStateProvider({ children }) {
   /** Update the signed-in user's name and/or email. */
   const updateProfile = async ({ name, email }) => {
     if (!user) return { ok: false, error: 'You are not signed in.' };
-    if (!name.trim()) return { ok: false, error: 'Name cannot be empty.' };
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return { ok: false, error: 'Enter a valid email address.' };
+    const invalid = validateName(name) || validateEmail(email);
+    if (invalid) return { ok: false, error: invalid };
     const accounts = await loadAccounts();
     const idx = accounts.findIndex((a) => norm(a.email) === norm(user.email));
     if (idx === -1) return { ok: false, error: 'Account not found. Please sign out and sign in again.' };
@@ -346,7 +347,8 @@ export function AppStateProvider({ children }) {
   /** Change the signed-in user's password (current password required). */
   const changePassword = async ({ current, next }) => {
     if (!user) return { ok: false, error: 'You are not signed in.' };
-    if (next.length < 6) return { ok: false, error: 'New password must be at least 6 characters.' };
+    const weak = validateNewPassword(next);
+    if (weak) return { ok: false, error: weak };
     const accounts = await loadAccounts();
     const idx = accounts.findIndex((a) => norm(a.email) === norm(user.email));
     if (idx === -1) return { ok: false, error: 'Account not found. Please sign out and sign in again.' };
@@ -461,10 +463,15 @@ export function AppStateProvider({ children }) {
 
   /** "Register Exhibitions" modal submit. Admin approve karega to Events par publish hoga. */
   const submitExhibition = (payload) => {
-    const topic = String(payload.topic || '').trim();
-    const description = String(payload.description || '').trim();
-    if (!topic) return { ok: false, error: 'Please choose or enter a topic.' };
-    if (!description) return { ok: false, error: 'Please add a description.' };
+    const topic = clean(payload.topic);
+    const description = clean(payload.description);
+    const invalid =
+      validateText(topic, { label: 'Topic', min: 3 }) ||
+      validateText(description, { label: 'Description', min: 10, max: LIMITS.description });
+    if (invalid) return { ok: false, error: invalid };
+    if (payload.fee === 'Paid' && Number(payload.feeAmount) > 10000) {
+      return { ok: false, error: 'Fee cannot be more than $10,000.' };
+    }
     if (payload.fee === 'Paid' && !(Number(payload.feeAmount) > 0)) {
       return { ok: false, error: 'Enter the fee amount for a paid exhibition.' };
     }
@@ -701,6 +708,23 @@ export function AppStateProvider({ children }) {
     addNotification(`Exhibitor request ${status.toLowerCase()}`, `${app.companyName} was marked ${status}.`, 'admin');
   };
 
+  /** Admin > Exhibition Request: request delete. Publish hui event hat jati hai aur booth free ho jata hai. */
+  const deleteApplication = (appId) => {
+    const app = applications.find((a) => a.id === appId);
+    if (!app || app.kind !== 'exhibition') return;
+    setApplications((prev) => prev.filter((a) => a.id !== appId));
+    setExpos((prev) => prev.filter((e) => e.applicationId !== appId));
+    // Sirf Pending / Approved request booth ko rok kar rakhti hai
+    if (app.status === 'Pending' || app.status === 'Approved') {
+      setBooths((prev) =>
+        prev.map((b) =>
+          b.id === app.boothId ? { ...b, status: 'Available', exhibitorId: null, exhibitorName: null } : b
+        )
+      );
+    }
+    addNotification('Exhibition request deleted', `"${app.topic}" by ${app.companyName} was removed.`, 'admin');
+  };
+
   /** Jo exhibition khatam ho gayi: Events se hata do, booth aur date/slot free kar do. */
   const completeExhibition = (expoId) => {
     const expo = expos.find((e) => e.id === expoId);
@@ -845,6 +869,7 @@ export function AppStateProvider({ children }) {
         submitExhibition,
         getTakenSlots,
         reviewApplication,
+        deleteApplication,
         setRequestStatus,
         completeExhibition,
         contactLeads,

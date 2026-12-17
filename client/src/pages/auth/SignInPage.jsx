@@ -5,6 +5,7 @@ import AuthStage from '../../components/auth/AuthStage';
 import Field from '../../components/auth/Field';
 import PassCard from '../../components/auth/PassCard';
 import { useAppState } from '../../context/AppStateContext';
+import { rateLimit, validateEmail, waitText } from '../../utils/validation';
 
 const REDIRECT = { attendee: '/events', exhibitor: '/dashboard/exhibitor', admin: '/dashboard/admin' };
 const niceName = (email) =>
@@ -36,8 +37,11 @@ export default function SignInPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return fail('Enter a valid email address.');
+    if (validateEmail(email)) return fail(validateEmail(email));
     if (!password) return fail('Enter your password.');
+    // Password guessing rokne ke liye: 5 minute mein 5 koshishen
+    const limit = rateLimit('signin', 5, 5 * 60 * 1000);
+    if (!limit.ok) return fail(`Too many attempts. Please try again in ${waitText(limit.retryInSec)}.`);
     setError('');
     setLoading(true);
     const [res] = await Promise.all([login({ email, password }), new Promise((r) => setTimeout(r, 450))]);

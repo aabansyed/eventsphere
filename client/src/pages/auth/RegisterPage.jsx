@@ -6,6 +6,7 @@ import Field from '../../components/auth/Field';
 import PassCard from '../../components/auth/PassCard';
 import PasswordFields from '../../components/auth/PasswordFields';
 import { useAppState } from '../../context/AppStateContext';
+import { validateEmail, validateName, validateNewPassword } from '../../utils/validation';
 
 const REDIRECT = { attendee: '/events', exhibitor: '/dashboard/exhibitor', admin: '/dashboard/admin' };
 
@@ -23,9 +24,12 @@ export default function RegisterPage() {
 
   const validate = () => {
     const n = {};
-    if (!form.fullName.trim()) n.fullName = 'Full name is required.';
-    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) n.email = 'Enter a valid email address.';
-    if (form.password.length < 6) n.password = 'Use at least 6 characters.';
+    const checks = {
+      fullName: validateName(form.fullName),
+      email: validateEmail(form.email),
+      password: validateNewPassword(form.password),
+    };
+    Object.entries(checks).forEach(([k, v]) => v && (n[k] = v));
     if (form.confirm !== form.password) n.confirm = 'Passwords do not match.';
     setErrors(n);
     return Object.keys(n).length === 0;
