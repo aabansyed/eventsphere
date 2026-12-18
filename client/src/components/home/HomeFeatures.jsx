@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { FEATURES } from "../../config/featuresData";
 import { useTheme } from '../../context/ThemeContext';
 import Img from '../common/Img';
+import GsapHeading from '../motion/GsapHeading';
 import Reveal from '../motion/Reveal';
 
 function FeatureCard({ feature, index, total, progress, isLuxe, theme }) {
@@ -62,9 +63,10 @@ export default function HomeFeatures({ showHeader = true }) {
         <div className="mx-auto mb-10 flex max-w-[1180px] flex-col justify-between gap-6 md:flex-row md:items-end">
           <Reveal>
             <span className={`text-xs font-semibold uppercase tracking-[0.2em] ${theme.accentTextClass}`}>Features</span>
-            <h2 className="mt-2 max-w-xl text-4xl font-bold leading-[1.1] text-white sm:text-5xl">
-              What you can do on EventSphere.
-            </h2>
+            <GsapHeading
+              text="What you can do on EventSphere."
+              className="mt-2 max-w-xl text-4xl font-bold leading-[1.1] text-white sm:text-5xl"
+            />
           </Reveal>
         </div>
       )}

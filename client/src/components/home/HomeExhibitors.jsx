@@ -1,5 +1,7 @@
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
+import Aurora from '../motion/Aurora';
+import GsapHeading from '../motion/GsapHeading';
 import Marquee from '../motion/Marquee';
 import Reveal from '../motion/Reveal';
 
@@ -26,23 +28,26 @@ function ExhibitorCard({ exh, theme }) {
 }
 
 export default function HomeExhibitors() {
-  const { theme } = useTheme();
+  const { theme, themeId } = useTheme();
+  const isLuxe = themeId === 'midnightLuxe';
   const { exhibitors } = useAppState();
   const fill = (offset) =>
     Array.from({ length: Math.max(8, exhibitors.length) }, (_, i) => exhibitors[(i + offset) % exhibitors.length]);
 
   return (
-    <section className={`overflow-hidden border-t border-white/10 py-24 ${theme.surfaceClass}`}>
+    <section className={`relative overflow-hidden border-t border-white/10 py-24 ${theme.surfaceClass}`}>
+      <Aurora colors={isLuxe ? ['#D4AF37', '#7C3AED', '#F59E0B'] : ['#42D6C5', '#477BFF', '#7C3AED']} />
       <div className="mx-auto mb-12 flex max-w-[1380px] flex-col justify-between gap-6 px-6 md:flex-row md:items-end lg:px-12">
         <Reveal>
           <span className={`text-xs font-semibold uppercase tracking-[0.2em] ${theme.accentTextClass}`}>Exhibitors</span>
-          <h2 className="mt-2 max-w-xl text-4xl font-bold leading-[1.1] text-white sm:text-5xl">
-            Trusted by brands from 50+ countries.
-          </h2>
+          <GsapHeading
+            text="Trusted by brands from 50+ countries."
+            className="mt-2 max-w-xl text-4xl font-bold leading-[1.1] text-white sm:text-5xl"
+          />
         </Reveal>
       </div>
 
-      <div className="space-y-4">
+      <div className="relative space-y-4">
         <Marquee speed={40}>
           {fill(0).map((exh, i) => (
             <ExhibitorCard key={`a-${i}`} exh={exh} theme={theme} />

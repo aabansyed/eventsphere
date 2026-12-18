@@ -1,8 +1,10 @@
 import { ArrowRight, Calendar, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Img from '../common/Img';
+import GsapHeading from '../motion/GsapHeading';
 import HorizontalScroll from '../motion/HorizontalScroll';
 import Magnetic from '../motion/Magnetic';
+import TiltCard from '../motion/TiltCard';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -16,7 +18,10 @@ export default function HomeEvents() {
       {/* Heading panel */}
       <div className="flex w-[min(86vw,440px)] shrink-0 flex-col justify-center gap-5 pr-6">
         <span className={`text-xs font-semibold uppercase tracking-[0.2em] ${theme.accentTextClass}`}>Events</span>
-        <h2 className="text-4xl font-bold leading-[1.1] text-white sm:text-5xl">Where the industry meets.</h2>
+        <GsapHeading
+          text="Where the industry meets."
+          className="text-4xl font-bold leading-[1.1] text-white sm:text-5xl"
+        />
         <p className={`text-base leading-relaxed ${theme.textMutedClass}`}>
           Flagship expos across industrial, medical, fintech and energy. Keep scrolling, or open any event for the
           full floor plan and schedule.
@@ -34,11 +39,11 @@ export default function HomeEvents() {
       </div>
 
       {list.map((expo) => (
+        <TiltCard key={expo.id} max={6} className="shrink-0">
         <Link
-          key={expo.id}
           to={`/events/${expo.id}`}
           data-cursor="view"
-          className="group relative h-[64vh] min-h-[440px] w-[min(82vw,400px)] shrink-0 overflow-hidden rounded-3xl border border-white/10"
+          className="group relative block h-[64vh] min-h-[440px] w-[min(82vw,400px)] overflow-hidden rounded-3xl border border-white/10"
         >
           <Img
             src={expo.image}
@@ -63,6 +68,7 @@ export default function HomeEvents() {
             </span>
           </div>
         </Link>
+        </TiltCard>
       ))}
 
       <Link

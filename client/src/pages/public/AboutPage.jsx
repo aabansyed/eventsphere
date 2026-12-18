@@ -1,16 +1,19 @@
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { useRef } from 'react';
+import { lazy, Suspense, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import Img from '../../components/common/Img';
 import PublicLayout from '../../components/layout/PublicLayout';
 import CountUp from '../../components/motion/CountUp';
+import Aurora from '../../components/motion/Aurora';
+import GsapHeading from '../../components/motion/GsapHeading';
+import ImageReveal from '../../components/motion/ImageReveal';
 import Magnetic from '../../components/motion/Magnetic';
-import Parallax from '../../components/motion/Parallax';
 import Reveal from '../../components/motion/Reveal';
 import ScrollWords from '../../components/motion/ScrollWords';
+import StaggerOnView from '../../components/motion/StaggerOnView';
 import PageCTA from '../../components/page/PageCTA';
 import PageHero from '../../components/page/PageHero';
-import { HOME_IMAGES, PAGE_IMAGES } from '../../config/homeImages';
+import { HOME_IMAGES } from '../../config/homeImages';
 import { useTheme } from '../../context/ThemeContext';
 
 const STATS = [
@@ -42,6 +45,9 @@ const AUDIENCES = [
   },
 ];
 
+// 3D alag chunk mein, page khulne ke baad load hota hai
+const PageVisual = lazy(() => import('../../components/three/PageVisual'));
+
 export default function AboutPage() {
   const { theme } = useTheme();
   const timelineRef = useRef(null);
@@ -57,7 +63,11 @@ export default function AboutPage() {
         title="The operating system for"
         accent="international exhibitions."
         description="EventSphere connects organizers, exhibitors and delegates, from booth floor planning to keynote scheduling and live analytics."
-        image={PAGE_IMAGES.about}
+        visual={
+          <Suspense fallback={null}>
+            <PageVisual kind="about" />
+          </Suspense>
+        }
         meta={[
           { value: '50+', label: 'Countries' },
           { value: '500+', label: 'Expos hosted' },
@@ -84,13 +94,12 @@ export default function AboutPage() {
       </section>
 
       {/* Image + numbers */}
-      <section className={`border-y border-white/10 px-6 py-24 lg:px-12 ${theme.surfaceClass}`}>
-        <div className="mx-auto grid max-w-[1380px] items-center gap-16 lg:grid-cols-2">
-          <Reveal x={-40} y={0}>
-            <Parallax className="h-[440px] rounded-xl border border-white/10 sm:h-[560px]">
-              <Img image={HOME_IMAGES.about} alt="Delegates networking at an expo" className="h-full w-full object-cover" />
-            </Parallax>
-          </Reveal>
+      <section className={`relative overflow-hidden border-y border-white/10 px-6 py-24 lg:px-12 ${theme.surfaceClass}`}>
+        <Aurora />
+        <div className="relative mx-auto grid max-w-[1380px] items-center gap-16 lg:grid-cols-2">
+          <ImageReveal className="h-[440px] rounded-xl border border-white/10 sm:h-[560px]">
+            <Img image={HOME_IMAGES.about} alt="Delegates networking at an expo" className="h-full w-full object-cover" />
+          </ImageReveal>
 
           <div>
             <Reveal>
@@ -125,21 +134,27 @@ export default function AboutPage() {
             <span className={`text-[11px] font-semibold uppercase tracking-[0.24em] ${theme.accentTextClass}`}>
               How it works
             </span>
-            <h2 className="mt-3 text-4xl text-white sm:text-6xl">From first booth to final report.</h2>
+            <GsapHeading
+              text="From first booth to final report."
+              className="mt-3 text-4xl text-white sm:text-6xl"
+            />
           </Reveal>
 
           <div ref={timelineRef} className="relative">
             <div className="absolute bottom-0 left-5 top-0 w-px bg-white/10 md:left-1/2 md:-translate-x-1/2">
               <motion.div
-                style={{ scaleY: lineScale }}
-                className="h-full origin-top bg-gradient-to-b from-[#D4AF37] to-[#42D6C5]"
+                style={{ scaleY: lineScale, background: theme.accentHex }}
+                className="h-full origin-top"
               />
             </div>
 
             <div className="space-y-16">
               {STEPS.map((step, i) => (
                 <div key={step.title} className="relative pl-14 md:grid md:grid-cols-2 md:gap-20 md:pl-0">
-                  <span className="absolute left-5 top-3 z-10 h-3 w-3 -translate-x-1/2 rounded-full border border-[#F0C86E] bg-[#070709] md:left-1/2" />
+                  <span
+                    className="absolute left-5 top-3 z-10 h-3 w-3 -translate-x-1/2 rounded-full border md:left-1/2"
+                    style={{ borderColor: theme.accentHex, background: theme.bgHex }}
+                  />
                   <Reveal
                     x={i % 2 === 0 ? -40 : 40}
                     y={0}
@@ -158,17 +173,15 @@ export default function AboutPage() {
 
       {/* Audiences */}
       <section className={`border-t border-white/10 px-6 py-24 lg:px-12 ${theme.surfaceClass}`}>
-        <div className="mx-auto grid max-w-[1380px] divide-y divide-white/10 md:grid-cols-3 md:divide-x md:divide-y-0">
+        <StaggerOnView className="mx-auto grid max-w-[1380px] divide-y divide-white/10 md:grid-cols-3 md:divide-x md:divide-y-0" gap={0.14}>
           {AUDIENCES.map((a, i) => (
-            <Reveal key={a.title} delay={i * 0.12}>
-              <div className="px-0 py-10 md:px-10 md:py-4 md:first:pl-0 md:last:pr-0">
-                <span className={`font-display text-2xl italic ${theme.accentTextClass}`}>0{i + 1}</span>
-                <h3 className="font-display mb-4 mt-3 text-4xl text-white">{a.title}</h3>
-                <p className={`text-sm leading-relaxed ${theme.textMutedClass}`}>{a.desc}</p>
-              </div>
-            </Reveal>
+            <div key={a.title} className="px-0 py-10 md:px-10 md:py-4 md:first:pl-0 md:last:pr-0">
+              <span className={`font-display text-2xl italic ${theme.accentTextClass}`}>0{i + 1}</span>
+              <h3 className="font-display mb-4 mt-3 text-4xl text-white">{a.title}</h3>
+              <p className={`text-sm leading-relaxed ${theme.textMutedClass}`}>{a.desc}</p>
+            </div>
           ))}
-        </div>
+        </StaggerOnView>
       </section>
 
       <PageCTA />

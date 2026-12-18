@@ -1,26 +1,30 @@
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { ArrowDown, ArrowRight, Calendar, Globe, Play, Users, Zap } from 'lucide-react';
-import { useRef } from 'react';
+import { ArrowDown, ArrowRight, Calendar, Globe, Play, Users } from 'lucide-react';
+import { lazy, Suspense, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import MidnightLuxeBackdrop from '../../components/hero/MidnightLuxeBackdrop';
-import NoirModernBackdrop from '../../components/hero/NoirModernBackdrop';
+import MatteBackdrop from '../../components/hero/MatteBackdrop';
 import HomeAbout from '../../components/home/HomeAbout';
+import HomeBigType from '../../components/home/HomeBigType';
 import HomeCTA from '../../components/home/HomeCTA';
 import HomeEvents from '../../components/home/HomeEvents';
 import HomeExhibitors from '../../components/home/HomeExhibitors';
 import HomeFeatures from '../../components/home/HomeFeatures';
+import HomeShowcase3D from '../../components/home/HomeShowcase3D';
 import HomeVenue from '../../components/home/HomeVenue';
 import PublicLayout from '../../components/layout/PublicLayout';
 import CountUp from '../../components/motion/CountUp';
 import CursorGlow from '../../components/motion/CursorGlow';
-import Float from '../../components/motion/Float';
 import Magnetic from '../../components/motion/Magnetic';
-import Marquee from '../../components/motion/Marquee';
+import SpinBadge from '../../components/motion/SpinBadge';
+import VelocityMarquee from '../../components/motion/VelocityMarquee';
 import Reveal from '../../components/motion/Reveal';
 import ScrollWords from '../../components/motion/ScrollWords';
 import SplitText from '../../components/motion/SplitText';
 import { useTheme } from '../../context/ThemeContext';
 import { EXHIBITION_CATEGORIES } from '../../data/mockData';
+
+// Three.js bhaari hai, isliye alag chunk mein, hero ke baad load hota hai
+const HeroDiorama = lazy(() => import('../../components/three/HeroDiorama'));
 
 export default function HomePage() {
   const { theme, themeId } = useTheme();
@@ -43,9 +47,14 @@ export default function HomePage() {
       {/* 1. CINEMATIC HERO SECTION */}
       <section ref={heroRef} className="relative min-h-[660px] sm:min-h-[720px] lg:min-h-[840px] w-full flex flex-col justify-between overflow-hidden pt-[82px]">
         <motion.div style={{ y: bgY, scale: bgScale }} className="absolute inset-0">
-          {isLuxe ? <MidnightLuxeBackdrop /> : <NoirModernBackdrop />}
+          <MatteBackdrop />
         </motion.div>
-        <CursorGlow color={isLuxe ? 'rgba(212,175,55,0.17)' : 'rgba(66,214,197,0.15)'} />
+        <CursorGlow color={isLuxe ? 'rgba(194,162,102,0.10)' : 'rgba(120,181,170,0.09)'} />
+
+        {/* 3D: matte expo hall (mouse se booths uthte hain, scroll par ghoomta hai) */}
+        <Suspense fallback={null}>
+          <HeroDiorama themeId={themeId} progress={scrollYProgress} />
+        </Suspense>
 
         <motion.div
           style={{ y: contentY, opacity: contentOpacity }}
@@ -143,42 +152,10 @@ export default function HomePage() {
             </div>
             </Reveal>
           </motion.div>
-
-          {/* Right Hero Column (Noir Modern only) */}
-          {!isLuxe && (
-            <Reveal x={50} y={0} delay={0.8} className="w-full max-w-[315px] lg:self-end lg:mb-6">
-            <Float distance={8} duration={5}>
-              <div className={`rounded-2xl p-5 backdrop-blur-xl ${theme.cardClass}`}>
-                <div className="flex items-start gap-3.5 mb-3">
-                  <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${theme.iconBoxClass}`}
-                  >
-                    <Zap className="w-[18px] h-[18px]" />
-                  </div>
-                  <div>
-                    <h3 className="text-[15px] font-semibold text-white leading-snug">
-                      A Smarter Way to Experience Expos
-                    </h3>
-                    <p className="text-[12px] text-[#94A3B8] mt-1">
-                      Interactive Floor Plans. Global Reach.
-                    </p>
-                  </div>
-                </div>
-                <div className="pt-2 flex items-center gap-3">
-                  <Link
-                    to="/events"
-                    aria-label="Browse events"
-                    className="w-7 h-7 rounded-full border border-[#42D6C5]/40 bg-[#42D6C5]/10 hover:bg-[#42D6C5]/25 flex items-center justify-center text-[#42D6C5] transition"
-                  >
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                  <div className="h-[1px] flex-1 bg-gradient-to-r from-[#42D6C5]/45 to-transparent" />
-                </div>
-              </div>
-            </Float>
-            </Reveal>
-          )}
         </motion.div>
+
+        {/* 2D: scroll ke saath ghoomta badge */}
+        <SpinBadge className={`absolute bottom-8 left-6 z-10 hidden lg:block lg:left-12 ${theme.accentTextClass}`} />
 
         {/* Scroll Indicator */}
         <div className="relative z-10 pb-6 flex justify-center">
@@ -195,14 +172,14 @@ export default function HomePage() {
 
       {/* Categories ticker */}
       <section className="border-y border-white/10 bg-black/30 py-5">
-        <Marquee speed={55}>
+        <VelocityMarquee baseVelocity={-3}>
           {EXHIBITION_CATEGORIES.map((c) => (
             <span key={c.id} className="flex items-center gap-4 whitespace-nowrap pr-4 text-sm font-medium uppercase tracking-[0.18em] text-white/55">
               {c.name}
               <span className={`text-lg ${theme.accentTextClass}`}>✦</span>
             </span>
           ))}
-        </Marquee>
+        </VelocityMarquee>
       </section>
 
       {/* Statement: lafz scroll ke saath roshan hote hain */}
@@ -215,12 +192,14 @@ export default function HomePage() {
         </div>
       </section>
 
+      <HomeBigType />
       <HomeVenue />
       <HomeEvents />
       <HomeExhibitors />
       <HomeFeatures />
+      <HomeShowcase3D />
       <HomeAbout />
       <HomeCTA />
     </PublicLayout>
   );
-}
+} 

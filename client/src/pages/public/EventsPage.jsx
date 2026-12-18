@@ -1,16 +1,20 @@
 import { ArrowRight, Bookmark, Search } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ExpoHallIllustration } from '../../components/common/ExhibitionVisuals';
 import PublicLayout from '../../components/layout/PublicLayout';
+import GsapHeading from '../../components/motion/GsapHeading';
 import Reveal from '../../components/motion/Reveal';
 import TiltCard from '../../components/motion/TiltCard';
+import VelocityMarquee from '../../components/motion/VelocityMarquee';
 import PageHero from '../../components/page/PageHero';
 import { TextFilters, UnderlineTabs } from '../../components/page/Tabs';
-import { PAGE_IMAGES } from '../../config/homeImages';
 import Avatar from '../../components/common/Avatar';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
+
+// 3D alag chunk mein, page khulne ke baad load hota hai
+const PageVisual = lazy(() => import('../../components/three/PageVisual'));
 
 export default function EventsPage() {
   const { theme } = useTheme();
@@ -37,6 +41,11 @@ export default function EventsPage() {
   useEffect(() => {
     if (location.hash === '#schedule') setTab('schedule');
   }, [location.hash]);
+
+  const categories = useMemo(() => {
+    const list = [...new Set(expos.map((e) => e.category))];
+    return list.length ? list : ['Trade shows'];
+  }, [expos]);
 
   const filteredExpos = useMemo(() => {
     return expos.filter(
@@ -72,7 +81,11 @@ export default function EventsPage() {
         title="Find your next"
         accent="trade show."
         description="Register for international expos, and reserve keynote and workshop seats before you travel."
-        image={PAGE_IMAGES.events}
+        visual={
+          <Suspense fallback={null}>
+            <PageVisual kind="events" />
+          </Suspense>
+        }
         meta={[
           { value: String(expos.length), label: 'Flagship expos' },
           { value: String(sessions.length), label: 'Sessions & workshops' },
@@ -87,10 +100,22 @@ export default function EventsPage() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search expos, cities, speakers"
             style={{ boxShadow: 'none' }}
-            className="w-full border-0 border-b border-white/30 bg-transparent py-3 pl-7 pr-2 text-sm text-white outline-none transition placeholder:text-zinc-400 focus:border-[#F0C86E]"
+            className="w-full border-0 border-b border-white/30 bg-transparent py-3 pl-7 pr-2 text-sm text-white outline-none transition placeholder:text-zinc-400 focus:border-white/70"
           />
         </div>
       </PageHero>
+
+      {/* Categories ticker (scroll ki raftaar se tez/ulta hota hai) */}
+      <div className="border-b border-white/10 bg-black/20 py-4">
+        <VelocityMarquee baseVelocity={-2}>
+          {categories.map((c) => (
+            <span key={c} className="flex items-center gap-4 whitespace-nowrap pr-4 text-xs font-medium uppercase tracking-[0.2em] text-white/50">
+              {c}
+              <span className={`text-base ${theme.accentTextClass}`}>✦</span>
+            </span>
+          ))}
+        </VelocityMarquee>
+      </div>
 
       <div className="mx-auto max-w-[1380px] px-6 py-14 lg:px-12">
         {/* Tabs + filters */}
@@ -207,7 +232,11 @@ export default function EventsPage() {
         {/* SCHEDULE & WORKSHOPS (All + Schedule tab) */}
         {(tab === 'all' || tab === 'schedule') && (
           <div className={tab === 'all' ? 'mt-20' : 'mt-6'}>
-            {tab === 'all' && <h2 className="border-b border-white/10 pb-6 text-4xl text-white">Schedule & Workshops</h2>}
+            {tab === 'all' && (
+              <div className="border-b border-white/10 pb-6">
+                <GsapHeading text="Schedule & Workshops" className="text-4xl text-white" />
+              </div>
+            )}
             {filteredSessions.map((ses, sIdx) => {
               const isBookmarked = bookmarkedSessionIds.includes(ses.id);
               const isReg = registeredSessionIds.includes(ses.id);

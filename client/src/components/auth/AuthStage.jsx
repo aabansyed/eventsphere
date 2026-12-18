@@ -10,8 +10,8 @@ export default function AuthStage({ children, visual, caption = 'Your pass to ev
       <div className="auth-stage" data-atheme={themeId}>
         <div className="auth-form-col">{children}</div>
         <aside className="auth-visual" aria-hidden="true">
-          <span className="auth-orb o1" />
-          <span className="auth-orb o2" />
+          <span className="auth-disc d1" />
+          <span className="auth-disc d2" />
           {visual}
           <div className="auth-cap">
             <p>{caption}</p>
