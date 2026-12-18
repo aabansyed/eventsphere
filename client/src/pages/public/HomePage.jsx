@@ -47,7 +47,7 @@ export default function HomePage() {
       {/* 1. CINEMATIC HERO SECTION */}
       <section ref={heroRef} className="relative min-h-[660px] sm:min-h-[720px] lg:min-h-[840px] w-full flex flex-col justify-between overflow-hidden pt-[82px]">
         <motion.div style={{ y: bgY, scale: bgScale }} className="absolute inset-0">
-          <MatteBackdrop />
+          <MatteBackdrop photo />
         </motion.div>
         <CursorGlow color={isLuxe ? 'rgba(194,162,102,0.10)' : 'rgba(120,181,170,0.09)'} />
 
@@ -202,4 +202,4 @@ export default function HomePage() {
       <HomeCTA />
     </PublicLayout>
   );
-} 
+}
