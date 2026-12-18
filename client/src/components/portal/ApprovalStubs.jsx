@@ -1,5 +1,6 @@
 import { Check, X } from 'lucide-react';
 import { formatDate } from '../../config/exhibitions';
+import TiltCard from '../motion/TiltCard';
 
 /** Applications as perforated ticket stubs; decisions get a rubber stamp. */
 export default function ApprovalStubs({ apps, onReview, onOpen }) {
@@ -17,7 +18,8 @@ export default function ApprovalStubs({ apps, onReview, onOpen }) {
       </div>
       <div className="stubs-grid">
         {apps.map((a, i) => (
-          <article key={a.id} className="stub portal-card" style={{ '--i': i }}>
+          <TiltCard key={a.id} max={4} className="fx-tilt">
+          <article className="stub portal-card" style={{ '--i': i }}>
             <div className="stub-main">
               <span className="stub-mono">{a.companyName.charAt(0)}</span>
               <div className="min-w-0">
@@ -53,6 +55,7 @@ export default function ApprovalStubs({ apps, onReview, onOpen }) {
             )}
             {a.status === 'Pending' && <div className="stub-wait"><i className="portal-pulse" />Awaiting review</div>}
           </article>
+          </TiltCard>
         ))}
       </div>
     </section>

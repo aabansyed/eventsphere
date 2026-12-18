@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { Send } from 'lucide-react';
 import { useState } from 'react';
 import PublicLayout from '../../components/layout/PublicLayout';
+import PortalOrb from '../../components/portal/PortalOrb';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import { contactApi } from '../../services/api';
@@ -142,7 +143,8 @@ export default function ContactPage() {
     <PublicLayout>
       <div className="cx" style={{ '--c-accent': theme.accentHex, '--c-surface': theme.surfaceHex }}>
         <div className="cx-wrap">
-          <header>
+          <header style={{ position: 'relative' }}>
+            <PortalOrb />
             <p className="cx-kicker">Contact & feedback · The dispatch desk</p>
             <h1 className="cx-title font-display">
               Write to us.

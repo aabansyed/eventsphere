@@ -6,4 +6,6 @@
 export const SPLINE_SCENES = {
   hero: '',
   showcase: '',
+  // Admin / Exhibitor portal ke masthead ka 3D (khali = built-in Three.js orb)
+  portal: '',
 };

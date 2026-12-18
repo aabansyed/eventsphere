@@ -13,6 +13,7 @@ import {
 import { MAX_SEATS, MIN_EXHIBITION_SEATS } from '../../config/seats';
 import { EXHIBITION_CATEGORIES } from '../../data/mockData';
 import { readImageFile } from '../../utils/image';
+import BoothPicker from './BoothPicker';
 
 const TOPICS = EXHIBITION_CATEGORIES.map((c) => c.name);
 
@@ -95,9 +96,9 @@ export default function RegisterExhibitionModal({ open, onClose }) {
   };
 
   // Cascade: upar wali field badalne par neeche wali reset
-  const setBooth = (e) => {
+  const setBooth = (id) => {
     setError('');
-    setForm((p) => ({ ...p, boothId: e.target.value, date: '', timeSlot: '' }));
+    setForm((p) => ({ ...p, boothId: id, date: '', timeSlot: '' }));
   };
   const setDate = (e) => {
     setError('');
@@ -106,6 +107,10 @@ export default function RegisterExhibitionModal({ open, onClose }) {
 
   const submit = (e) => {
     e.preventDefault();
+    if (!form.boothId) {
+      setError('Please choose a booth.');
+      return;
+    }
     const topic = form.topic === OTHER_TOPIC ? form.otherTopic : form.topic;
     const res = submitExhibition({ ...form, topic });
     if (!res.ok) {
@@ -128,7 +133,7 @@ export default function RegisterExhibitionModal({ open, onClose }) {
     >
       <form
         onSubmit={submit}
-        className={`w-full max-w-2xl my-auto rounded-2xl border p-6 sm:p-8 space-y-5 ${theme.cardClass}`}
+        className={`w-full max-w-4xl my-auto rounded-2xl border p-6 sm:p-8 space-y-5 ${theme.cardClass}`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
           <div>
@@ -267,17 +272,8 @@ export default function RegisterExhibitionModal({ open, onClose }) {
           </div>
 
           <div className="md:col-span-2">
-            <label className={labelCls} htmlFor="ex-booth">Booth</label>
-            <select id="ex-booth" required value={form.boothId} onChange={setBooth} className={inputCls}>
-              <option value="" disabled>
-                {availableBooths.length ? 'Select an available booth' : 'No booths available'}
-              </option>
-              {availableBooths.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.id} · {b.floor} · {b.size}
-                </option>
-              ))}
-            </select>
+            <span id="ex-booth" className={labelCls}>Booth</span>
+            <BoothPicker booths={availableBooths} value={form.boothId} onChange={setBooth} />
           </div>
 
           <div>

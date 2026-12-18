@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { useCountUp } from './fx';
+import TiltCard from '../motion/TiltCard';
 
 // Isometric helpers. Floor diamond: L(90,215) T(260,130) R(430,215) B(260,300). Wall height 120.
 const P = (s, t) => [90 + 170 * (s + t), 215 + 85 * (t - s)];
@@ -44,6 +45,7 @@ export default function StandBuilder({ boothId, items, onNavigate }) {
           <div className="sb-pct portal-num">{shown}<small>%</small></div>
         </div>
 
+        <TiltCard max={5} className="fx-tilt">
         <svg viewBox="60 0 400 320" className="sb-svg" role="img" aria-label={`Isometric view of booth ${boothId}, ${pct}% ready`}>
           <defs>
             <linearGradient id="sbBeam" x1="0" y1="0" x2="0" y2="1">
@@ -125,6 +127,7 @@ export default function StandBuilder({ boothId, items, onNavigate }) {
             })}
           </g>
         </svg>
+        </TiltCard>
       </div>
 
       <ul className="sb-list">

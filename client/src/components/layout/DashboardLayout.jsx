@@ -9,6 +9,10 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { gsap, prefersReducedMotion } from '../../lib/gsap';
+import AmbientField from '../three/AmbientField';
+import '../portal/fx3d.css';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -36,6 +40,30 @@ export default function DashboardLayout({
   const { theme, themeId } = useTheme();
   const { user, signOut } = useAppState();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const pageRef = useRef(null);
+  const navRef = useRef(null);
+
+  // Tab badalne par page 3D mein andar aata hai (GSAP; khatam hone par transform saaf, taake modals na bigden)
+  useEffect(() => {
+    if (!pageRef.current || prefersReducedMotion()) return undefined;
+    const tween = gsap.fromTo(
+      pageRef.current,
+      { opacity: 0, y: 30, rotateX: -7, transformPerspective: 1100, transformOrigin: '50% 0%' },
+      { opacity: 1, y: 0, rotateX: 0, duration: 0.7, ease: 'power3.out', clearProps: 'transform,opacity,transformOrigin' }
+    );
+    // Table rows aur cards ek ek karke aate hain
+    const t2 = gsap.from(pageRef.current.querySelectorAll('tbody tr, .fx-stagger > *'), {
+      opacity: 0, y: 18, duration: 0.55, stagger: 0.04, delay: 0.2, ease: 'power2.out', clearProps: 'transform,opacity',
+    });
+    return () => { tween.kill(); t2.kill(); };
+  }, [activeTab]);
+
+  // Sidebar items ek ek karke slide-in
+  useEffect(() => {
+    if (!navRef.current || prefersReducedMotion()) return undefined;
+    const tween = gsap.from(navRef.current.children, { x: -22, opacity: 0, duration: 0.55, stagger: 0.05, delay: 0.15, ease: 'power3.out', clearProps: 'transform,opacity' });
+    return () => tween.kill();
+  }, []);
   const [atTop, setAtTop] = useState(true);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -125,7 +153,7 @@ export default function DashboardLayout({
           </div>
 
           {/* Sidebar Nav Links with Horizontal Gradient Active Highlight */}
-          <nav className="space-y-1" aria-label="Portal Navigation">
+          <nav ref={navRef} className="space-y-1" aria-label="Portal Navigation">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -145,6 +173,7 @@ export default function DashboardLayout({
                       : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
                   }`}
                 >
+                  {active && <motion.span layoutId="nav-pill" className="nav-pill" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
                   <span className="flex items-center gap-3 min-w-0">
                     <Icon className="w-4 h-4 shrink-0" />
                     <span className="truncate">{item.label}</span>
@@ -223,6 +252,7 @@ export default function DashboardLayout({
 
       {/* Main Content Area */}
       <div className="portal-shell flex-1 flex flex-col min-w-0">
+        <AmbientField />
         {/* Top Bar with Search Anything + Notifications + Real Avatar */}
         <header
           className={`${atTop ? 'at-top' : ''} sticky top-0 z-30 h-[72px] px-4 sm:px-8 border-b flex items-center justify-between gap-4 backdrop-blur-xl ${
@@ -319,7 +349,9 @@ export default function DashboardLayout({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-7 pb-12 max-w-[1440px] w-full mx-auto">{children}</main>
+        <main className="relative z-[1] flex-1 p-4 sm:p-7 pb-12 max-w-[1440px] w-full mx-auto">
+          <div ref={pageRef}>{children}</div>
+        </main>
       </div>
 
     </div>

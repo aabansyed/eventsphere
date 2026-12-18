@@ -1,5 +1,8 @@
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import BoothModel from '../three/BoothModel';
 import { prefersReducedMotion } from './fx';
+import './fx3d.css';
 
 // Fixed floor-plan geometry (viewBox 800 x 420). Both halls are 4 x 2 booths plus a service strip.
 const HALL_A = { x: 20, y: 36, w: 400, h: 336 };
@@ -34,11 +37,13 @@ const DOTS = [
 
 export default function HallRadar({ booths, pendingBoothIds = [], onOpen }) {
   const [hover, setHover] = useState(null);
+  const [pickedId, setPickedId] = useState(null);
   const placed = layout(booths);
   const count = (s) => booths.filter((b) => b.status === s).length;
   const booked = count('Booked');
   const reduce = prefersReducedMotion();
   const info = hover || null;
+  const picked = booths.find((b) => b.id === pickedId) || booths[0] || null;
   const zones = [];
   booths.forEach((b) => {
     let z = zones.find((x) => x.name === b.zone);
@@ -106,11 +111,15 @@ export default function HallRadar({ booths, pendingBoothIds = [], onOpen }) {
           return (
             <g
               key={b.id}
-              className={`hr-booth is-${status} hr-flash`}
+              className={`hr-booth is-${status} hr-flash ${picked?.id === b.id ? 'is-picked' : ''}`}
+              role="button"
+              tabIndex={0}
+              aria-label={`Booth ${b.id}, ${b.status}`}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setPickedId(b.id))}
               style={{ '--bx': b.x }}
               onMouseEnter={() => setHover(b)}
               onMouseLeave={() => setHover(null)}
-              onClick={onOpen}
+              onClick={(e) => { setPickedId(b.id); onOpen?.(e); }}
             >
               <rect className="b" x={b.x} y={b.y} width={b.w} height={b.h} rx="7" />
               <text className="hr-id" x={b.x + 9} y={b.y + 20}>{b.id}</text>
@@ -146,7 +155,7 @@ export default function HallRadar({ booths, pendingBoothIds = [], onOpen }) {
               <b>{z.booked}/{z.total}</b>
             </div>
             <div className="hr-zone-bar"><i style={{ '--w': `${(z.booked / z.total) * 100}%`, animationDelay: `${0.6 + i * 0.1}s` }} /></div>
-<small>z.floor ? ${z.floor} ·  : {z.hall}</small>
+<small>{z.floor ? `${z.floor} · ` : ''}{z.hall}</small>
           </div>
         ))}
       </div>
@@ -155,14 +164,54 @@ export default function HallRadar({ booths, pendingBoothIds = [], onOpen }) {
         {info ? (
           <>
             <b>{info.id}</b>
-            <span>info.floor ? ${info.floor} ·  : ''{info.zone} · {info.size}</span>
+            <span>{info.floor ? `${info.floor} · ` : ''}{info.zone} · {info.size}</span>
             <span className={`hr-st is-${info.status.toLowerCase()}`}>{info.status}</span>
             <em>{info.exhibitorName || info.price}</em>
           </>
         ) : (
-          <span>Hover a booth to inspect it. Pulsing outlines are booths with an exhibition waiting for approval.</span>
+          <span>Hover a booth to inspect it, click to open its 3D view. Pulsing outlines are booths with an exhibition waiting for approval.</span>
         )}
       </div>
+
+      {picked && (
+        <div className="hr-inspect">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={picked.id}
+              className="hi-3d"
+              initial={{ opacity: 0, rotateY: -30, scale: 0.92 }}
+              animate={{ opacity: 1, rotateY: 0, scale: 1 }}
+              exit={{ opacity: 0, rotateY: 30, scale: 0.94 }}
+              transition={{ duration: 0.35, ease: [0.2, 0.7, 0.2, 1] }}
+            >
+              <BoothModel boothId={picked.id} size={picked.size} status={picked.status} />
+            </motion.div>
+          </AnimatePresence>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={picked.id + 'b'}
+              className="hi-body"
+              initial={{ opacity: 0, x: 18 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -12 }}
+              transition={{ duration: 0.25 }}
+            >
+              <div className="portal-label">Booth inspector</div>
+              <h3>{picked.id}</h3>
+              <span className={`hr-st is-${picked.status.toLowerCase()}`}>{picked.status}</span>
+              <dl>
+                <dt>Location</dt><dd>{picked.floor ? `${picked.floor} · ` : ''}{picked.hall}</dd>
+                <dt>Zone</dt><dd>{picked.zone}</dd>
+                <dt>Size</dt><dd>{picked.size}</dd>
+                {picked.power && (<><dt>Power</dt><dd>{picked.power}</dd></>)}
+                <dt>Price</dt><dd>{typeof picked.price === 'number' ? `$${picked.price.toLocaleString()}` : picked.price}</dd>
+                <dt>Exhibitor</dt><dd>{picked.exhibitorName || 'Not assigned'}</dd>
+                {pendingBoothIds.includes(picked.id) && (<><dt>Request</dt><dd>Exhibition awaiting approval</dd></>)}
+              </dl>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      )}
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useNow } from './fx';
 import HeroBackdrop from './HeroBackdrop';
+import PortalOrb from './PortalOrb';
 
 // Waqt ke hisaab se greeting (viewer ki apni ghari)
 const greet = (h) => {
@@ -28,6 +29,7 @@ export default function Masthead({ name, role, marquee }) {
 
   return (
     <header ref={ref} className="portal-masthead">
+      <PortalOrb />
       <HeroBackdrop anchorRef={ref} />
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div className="min-w-0">

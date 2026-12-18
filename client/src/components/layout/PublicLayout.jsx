@@ -13,6 +13,8 @@ import SearchPalette from './SearchPalette';
 import SlantedNav from './SlantedNav';
 import { ThemeIconButton } from '../common/ThemeToggle';
 import ScrollProgress from '../motion/ScrollProgress';
+import AmbientField from '../three/AmbientField';
+import '../portal/fx3d.css';
 import SmoothScroll from '../motion/SmoothScroll';
 
 const NAV_ITEMS = [
@@ -68,6 +70,7 @@ export default function PublicLayout({ children, overlayHeader = false, hideFoot
     >
       <ScrollProgress />
       <SmoothScroll />
+      <AmbientField />
 
       {/* Top Navbar */}
       <motion.header
