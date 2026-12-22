@@ -1,0 +1,22 @@
+{
+  "name": "eventsphere-mern",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EventSphere MERN Stack Application with Midnight Luxe and Noir Modern UI themes",
+  "scripts": {
+    "dev": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "server": "npm --prefix server run dev",
+    "install:all": "npm --prefix client install && npm --prefix server install"
+  },
+  "dependencies": {
+    "@gsap/react": "^2.1.2",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@splinetool/react-spline": "^4.2.0",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.30",
+    "motion": "^15.0.3",
+    "three": "^0.187.0"
+  }
+}
