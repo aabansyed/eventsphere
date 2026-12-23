@@ -115,11 +115,15 @@ export default function ContactPage() {
       company: form.company,
     };
     setSending(true);
-    const res = await contactApi.submit(payload);
-    setSending(false);
-    if (!res.ok) {
-      setFormError(res.error);
+    let res;
+    try {
+      res = await contactApi.submit(payload);
+    } catch (err) {
+      // 400 / 429 / server band: api client error throw karta hai
+      setFormError(err.message);
       return;
+    } finally {
+      setSending(false);
     }
     if (!form.company) {
       // Lead backend mein save ho chuki hai: Admin > Contact Leads mein dikhegi

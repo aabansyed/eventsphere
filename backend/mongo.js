@@ -1,5 +1,5 @@
 const { MongoClient } = require("mongodb");
-require("dotenv").config();
+require("dotenv").config({ path: require("path").join(__dirname, ".env") });
 
 let URL = process.env.MONGO_URL;
 // Poora project ek hi database use karta hai. Pehle yahan "EVENTSPHERE_RAG" tha jabke baqi files "Eproject"

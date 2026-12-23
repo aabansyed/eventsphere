@@ -1,4 +1,4 @@
-require("dotenv").config();
+require("dotenv").config({ "path": require("path").join(__dirname, ".env") });
 var express = require("express");
 var cors = require("cors");
 // NOTE: folder ka naam "admin" (chhota) hai. Pehle yahan "./Admin/admin.js" tha jo Linux/Mac par crash karta tha.

@@ -16,7 +16,9 @@ function getTransporter() {
   // Gmail App Password spaces ke saath dikhta hai
   if (host === "smtp.gmail.com" && pass) pass = pass.replace(/\s+/g, "");
   const port = Number(process.env.SMTP_PORT) || 587;
-  cached = nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass } });
+  cached = nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass },
+    // SMTP block ho to request latki na rahe
+    connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 20000 });
   return cached;
 }
 
