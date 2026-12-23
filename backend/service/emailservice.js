@@ -1,4 +1,4 @@
-const nodemailer = require("nodemailer");
+const { getTransporter, mailUser } = require("../config/mailer");
 
 function sendemail(useremail, subject, message, callback, attachments) {
   // Development mode: Gmail ke bina bhi project chale. .env mein SKIP_EMAIL=true rakho.
@@ -10,22 +10,10 @@ function sendemail(useremail, subject, message, callback, attachments) {
     return;
   }
 
-  // transporter is created and used inside this same function
-  const transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false,
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS
-    }
-    
-  });
-
-
+  const transporter = getTransporter();
 
   const mail = {
-    from: process.env.EMAIL_USER,
+    from: mailUser(),
     to: useremail,
     subject: subject,
     html: message

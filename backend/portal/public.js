@@ -1,5 +1,7 @@
 // PUBLIC routes (login ki zaroorat nahi): events, exhibitors, booths, contact form
 var express = require("express");
+var sendemail = require("../service/emailservice.js");
+var { mailUser } = require("../config/mailer");
 var h = require("./helpers");
 var router = express.Router();
 var EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -88,8 +90,17 @@ router.get("/booths/slots", async (req, res) => {
 });
 
 // POST /portal/contact -> Contact page ka form (admin ke "Contact Leads" mein dikhta hai)
+var contactHits = {};
+var escapeHtml = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 router.post("/contact", async (req, res) => {
   var b = req.body || {};
+  // hidden "company" field sirf bots bharte hain
+  if (b.company) return res.json({ "ok": true, "ticketId": "TKT-00000" });
+  var ip = req.ip || "unknown";
+  var now = Date.now();
+  contactHits[ip] = (contactHits[ip] || []).filter((t) => now - t < 600000);
+  if (contactHits[ip].length >= 5) return res.status(429).json({ "message": "Too many messages. Please try again later." });
+  contactHits[ip].push(now);
   var name = String(b.name || "").trim();
   var email = String(b.email || "").trim().toLowerCase();
   var subject = String(b.subject || "").trim();
@@ -106,7 +117,18 @@ router.post("/contact", async (req, res) => {
     "name": name, "email": email, "category": category, "subject": subject, "message": message,
     "isRead": false, "createdAt": new Date()
   });
-  res.json({ "ok": true, "ticketId": "TKT-" + String(result.insertedId).slice(-5).toUpperCase() });
+  var ticketId = "TKT-" + String(result.insertedId).slice(-5).toUpperCase();
+
+  // message pehle hi save ho chuka hai, email fail ho to bhi form success rahe
+  var to = process.env.CONTACT_TO || mailUser();
+  if (to) {
+    var html = "<p><b>" + escapeHtml(name) + "</b> (" + escapeHtml(email) + ")</p><p>Category: " + escapeHtml(category) +
+      "</p><p>" + escapeHtml(message).replace(/\n/g, "<br>") + "</p>";
+    sendemail(to, "[" + ticketId + "] Contact form: " + subject, html, (err) => {
+      if (err) console.error("Contact email error:", err.message);
+    });
+  }
+  res.json({ "ok": true, "ticketId": ticketId });
 });
 
 // POST /portal/rocco  { message, history? } -> { answer, sources }   (website ka assistant "Rocco", Gemini)
