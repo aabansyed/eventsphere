@@ -10,10 +10,10 @@ var upload = multer({
   "limits": { "fileSize": 4 * 1024 * 1024 },
   "fileFilter": function (req, file, cb) {
     var ok = (file.fieldname === "logo" && file.mimetype.startsWith("image/")) ||
-             (file.fieldname === "document" && ["application/pdf", "image/jpeg", "image/png"].indexOf(file.mimetype) !== -1);
+             (file.fieldname === "document" && (["application/pdf", "image/jpeg", "image/png", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"].indexOf(file.mimetype) !== -1 || /\.docx$/i.test(file.originalname)));
     cb(null, ok);
   }
-}).fields([{ "name": "logo", "maxCount": 1 }, { "name": "document", "maxCount": 1 }]);
+}).fields([{ "name": "logo", "maxCount": 1 }, { "name": "document", "maxCount": 5 }]);
 
 // GET /portal/attendee/registrations  -> mere registered events + wallet
 router.get("/registrations", async (req, res) => {
@@ -131,12 +131,13 @@ router.post("/become-exhibitor", function (req, res) {
     var companyname = String(b.companyname || "").trim();
     var description = String(b.companydescription || "").trim();
     var logo = req.files && req.files.logo && req.files.logo[0];
-    var doc = req.files && req.files.document && req.files.document[0];
+    var docs = (req.files && req.files.document) || [];
+    var doc = docs[0];
 
     if (!companyname) return res.status(400).json({ "message": "Company name is required." });
     if (description.length > 1000) return res.status(400).json({ "message": "Description is too long (max 1000 characters)." });
     if (!/^[\p{L}\p{N}][\p{L}\p{N}\p{M} &.,'()-]{1,79}$/u.test(companyname)) return res.status(400).json({ "message": "Company name has invalid characters." });
-    if (!doc) return res.status(400).json({ "message": "Upload the company registration document (PDF, JPG or PNG)." });
+    if (!doc) return res.status(400).json({ "message": "Upload the company registration document (PDF, DOCX, JPG or PNG)." });
 
     var db = await h.ConnectToDb();
     var uid = new h.ObjectId(req.user.id);
@@ -151,6 +152,7 @@ router.post("/become-exhibitor", function (req, res) {
       "website": String(b.website || "").trim(), "country": String(b.country || "").trim(), "city": String(b.city || "").trim(),
       "expoInterest": String(b.expoInterest || "").trim(),
       "logo": logo ? logo.path : null, "document": doc.path, "documentName": doc.originalname,
+      "documents": docs.map(function (d) { return { "path": d.path, "name": d.originalname }; }),
       "status": "pending", "createdAt": new Date()
     });
     res.json({ "ok": true, "message": "Request sent. Wait for admin approval." });

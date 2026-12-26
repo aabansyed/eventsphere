@@ -13,8 +13,8 @@ import { rateLimit, validateEmail, validateName, validateNewPassword, validateTe
 
 const REDIRECT = { attendee: '/events', exhibitor: '/dashboard/exhibitor', admin: '/dashboard/admin' };
 const OTHER = '__other__';
-const MAX_DOC_BYTES = 5 * 1024 * 1024;
-const DOC_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+const MAX_DOC_BYTES = 4 * 1024 * 1024; // saari files mila kar
+const DOC_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
 
 // Organizer accounts are never created here. An admin assigns that role from the organizer portal.
 const CHOICES = [
@@ -80,7 +80,7 @@ function ExhibitorSignup() {
     expoId: expos[0]?.id || OTHER, otherExpo: '',
     password: '', confirm: '',
   });
-  const [doc, setDoc] = useState(null);
+  const [docs, setDocs] = useState([]);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -88,8 +88,9 @@ function ExhibitorSignup() {
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const pickDoc = (e) => {
-    const file = e.target.files?.[0] || null;
-    setDoc(file);
+    const picked = Array.from(e.target.files || []);
+    e.target.value = '';
+    setDocs((prev) => [...prev.filter((p) => !picked.some((f) => f.name === p.name)), ...picked]);
     setErrors((prev) => ({ ...prev, doc: undefined }));
   };
 
@@ -107,9 +108,10 @@ function ExhibitorSignup() {
       password: user ? '' : validateNewPassword(form.password),
     };
     Object.entries(checks).forEach(([k, v]) => v && (n[k] = v));
-    if (!doc) n.doc = 'Upload your company registration document.';
-    else if (!DOC_TYPES.includes(doc.type)) n.doc = 'Use a PDF, JPG or PNG file.';
-    else if (doc.size > MAX_DOC_BYTES) n.doc = 'File is too large. Maximum size is 5 MB.';
+    if (!docs.length) n.doc = 'Upload your company registration document.';
+    else if (docs.length > 5) n.doc = 'You can upload up to 5 files.';
+    else if (docs.some((d) => !DOC_TYPES.includes(d.type) && !/\.docx$/i.test(d.name))) n.doc = 'Use PDF, DOCX, JPG or PNG files.';
+    else if (docs.reduce((sum, d) => sum + d.size, 0) > MAX_DOC_BYTES) n.doc = 'Files are too large. Maximum total size is 4 MB.';
     if (!user && form.confirm !== form.password) n.confirm = 'Passwords do not match.';
     setErrors(n);
     return Object.keys(n).length === 0;
@@ -125,7 +127,7 @@ function ExhibitorSignup() {
     fd.append('city', form.city.trim());
     fd.append('category', form.category === OTHER ? form.otherCategory.trim() : form.category);
     fd.append('expoInterest', knownExpo ? knownExpo.title : form.otherExpo.trim());
-    fd.append('document', doc);
+    docs.forEach((d) => fd.append('document', d));
     return fd;
   };
 
@@ -242,13 +244,17 @@ function ExhibitorSignup() {
         )}
 
         <FileField
-          label="Company registration document"
-          hint="PDF, JPG or PNG, up to 5 MB"
-          accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-          file={doc}
+          label="Company registration documents"
+          hint="PDF, DOCX, JPG or PNG. Up to 5 files, 4 MB total"
+          accept=".pdf,.docx,.jpg,.jpeg,.png"
+          multiple
+          file={docs}
           onChange={pickDoc}
           error={errors.doc}
         />
+        {docs.length > 0 && (
+          <button type="button" onClick={() => setDocs([])} style={{ fontSize: 12, textDecoration: 'underline' }}>Remove all files</button>
+        )}
 
         {!user && <PasswordFields form={form} set={set} errors={errors} />}
 

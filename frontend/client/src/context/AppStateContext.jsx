@@ -705,6 +705,7 @@ export function AppStateProvider({ children }) {
       submittedAt: r.submittedAt,
       documents: r.documentName ? [r.documentName] : [],
       documentUrl: r.documentUrl,
+      files: r.files || [],
       logoUrl: r.logoUrl,
     }));
     return [...exhibitionRequests, ...requests];

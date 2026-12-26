@@ -89,7 +89,7 @@ function mapExhibitorRequest(r, user) {
     "companyName": r.companyname, "contactName": user ? user.name : "", "email": user ? user.email : "",
     "website": r.website || "", "country": r.country || "", "city": r.city || "", "category": r.category || "",
     "tagline": r.tagline || "", "description": r.companydescription || "", "expoName": r.expoInterest || "",
-    "logoUrl": h.fileUrl(r.logo), "documentUrl": h.fileUrl(r.document),
+    "logoUrl": h.fileUrl(r.logo), "documentUrl": h.fileUrl(r.document), "files": h.requestDocs(r),
     "documentName": r.documentName || (r.document ? String(r.document).split(/[\\/]/).pop() : ""),
     "submittedAt": r.createdAt ? new Date(r.createdAt).toISOString().slice(0, 10) : "", "status": cap(r.status)
   };

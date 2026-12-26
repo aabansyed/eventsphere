@@ -83,6 +83,14 @@ function dateLabel(expo) {
   return formatDate(a) + " – " + formatDate(b);
 }
 
+// Request ke saare documents (purani requests mein sirf ek "document" hota hai)
+function requestDocs(r) {
+  var list = r.documents && r.documents.length ? r.documents : (r.document ? [{ "path": r.document, "name": r.documentName }] : []);
+  return list.map(function (d) {
+    return { "name": d.name || String(d.path).split("/").pop(), "url": fileUrl(d.path) };
+  });
+}
+
 function fileUrl(p) {
   if (!p) return null;
   return "/uploads/" + String(p).replace(/\\/g, "/").split("/").pop();
@@ -238,6 +246,6 @@ function isId(v) {
 module.exports = {
   ticketNo, ticketPdf,
   DEFAULT_SEATS, DEFAULT_IMAGE, TIME_SLOTS, BOOTH_DEFS,
-  ensureBooths, slotRange, formatDate, fileUrl, mapExpo, mapRequest, mapBooth,
+  ensureBooths, slotRange, formatDate, fileUrl, requestDocs, mapExpo, mapRequest, mapBooth,
   sweepCompleted, startSweeper, isId, ConnectToDb, ObjectId
 };

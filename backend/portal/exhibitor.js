@@ -15,10 +15,9 @@ function profileShape(r, boothId) {
     "country": r.country || "", "city": r.city || "", "description": r.companydescription || "",
     "logoInitials": String(r.companyname || "").slice(0, 2).toUpperCase(), "logo": h.fileUrl(r.logo),
     "assignedBoothId": boothId || null,
-    "documents": r.document ? [{
-      "id": "doc-" + r._id, "name": r.documentName || String(r.document).split(/[\\/]/).pop(),
-      "type": "Company Registration", "status": docStatus, "url": h.fileUrl(r.document)
-    }] : []
+    "documents": h.requestDocs(r).map(function (d, i) {
+      return { "id": "doc-" + r._id + "-" + i, "name": d.name, "type": "Company Registration", "status": docStatus, "url": d.url };
+    })
   };
 }
 

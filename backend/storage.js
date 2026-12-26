@@ -6,7 +6,7 @@ async function bucket() {
 }
 var storage = {
   _handleFile: function (req, file, cb) {
-    var name = Date.now() + "-" + String(file.originalname).replace(/[^A-Za-z0-9._-]/g, "_");
+    var name = Date.now() + "-" + require("crypto").randomBytes(8).toString("hex") + "-" + String(file.originalname).replace(/[^A-Za-z0-9._-]/g, "_");
     bucket().then(function (b) {
       var out = b.openUploadStream(name, { "metadata": { "contentType": file.mimetype } });
       file.stream.on("error", cb);

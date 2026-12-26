@@ -6,12 +6,11 @@ import StatusBadge from '../common/StatusBadge';
 import { ActionBtn, DetailGrid, DetailModal, EmptyRow, FilterTabs, SearchBar, matches } from './AdminUi';
 
 const FILTERS = ['All', 'Pending', 'Approved', 'Rejected'];
-const ROLES = ['Attendee', 'Exhibitor', 'Admin / Organizer'];
 
 /** Admin > Attendees: users ki table, role badalna, status filters, view / accept / reject / pending / delete. */
 export default function AttendeesPanel({ searchQuery = '' }) {
   const { theme } = useTheme();
-  const { users, updateUserRole, updateUserStatus, deleteUser, user: me } = useAppState();
+  const { users, updateUserStatus, deleteUser, user: me } = useAppState();
   const [filter, setFilter] = useState('All');
   const [query, setQuery] = useState(searchQuery);
   useEffect(() => {
@@ -79,15 +78,7 @@ export default function AttendeesPanel({ searchQuery = '' }) {
                   <div className="text-zinc-400">{u.email}</div>
                 </td>
                 <td className="py-3.5 pr-3">
-                  <select
-                    value={u.role}
-                    onChange={(e) => updateUserRole(u.id, e.target.value)}
-                    className={`px-2.5 py-1 rounded-lg text-xs border ${theme.inputClass}`}
-                  >
-                    {ROLES.map((r) => (
-                      <option key={r}>{r}</option>
-                    ))}
-                  </select>
+                  <span className="text-zinc-200">{u.role}</span>
                 </td>
                 <td className="py-3.5 pr-3 text-zinc-400 whitespace-nowrap">{u.joined}</td>
                 <td className="py-3.5 pr-3">
@@ -138,18 +129,6 @@ export default function AttendeesPanel({ searchQuery = '' }) {
               <StatusBadge status={open.status} />
             </div>
             <DetailGrid rows={[['Name', open.name], ['Email', open.email], ['Role', open.role], ['Joined', open.joined], ['Account ID', open.id]]} />
-            <label className="block text-xs">
-              <span className="text-[10px] uppercase tracking-wider text-zinc-500">Change role</span>
-              <select
-                value={open.role}
-                onChange={(e) => updateUserRole(open.id, e.target.value)}
-                className={`mt-1 w-full px-3 py-2 rounded-xl text-xs border ${theme.inputClass}`}
-              >
-                {ROLES.map((r) => (
-                  <option key={r}>{r}</option>
-                ))}
-              </select>
-            </label>
           </>
         )}
       </DetailModal>

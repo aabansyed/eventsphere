@@ -1,6 +1,7 @@
 import { Check, Clock, Eye, X } from 'lucide-react';
 import { useState } from 'react';
 import { useAppState } from '../../context/AppStateContext';
+import { fileUrl } from '../../services/api';
 import { useTheme } from '../../context/ThemeContext';
 import StatusBadge from '../common/StatusBadge';
 import { ActionBtn, DetailGrid, DetailModal, EmptyRow, FilterTabs, SearchBar, matches } from './AdminUi';
@@ -110,9 +111,19 @@ export default function ExhibitorRequestsPanel() {
                 ['City', open.city],
                 ['Industry', open.category],
                 ['Target expo', open.expoName],
-                ['Registration document', (open.documents || []).join(', ')],
               ]}
             />
+            <div>
+              <div className="text-[10px] uppercase tracking-wider text-zinc-500 mb-1">Registration documents</div>
+              {(open.files || []).length === 0 && <p className="text-sm text-zinc-400">No file uploaded.</p>}
+              <div className="flex flex-col items-start gap-1">
+                {(open.files || []).map((f) => (
+                  <a key={f.url} href={fileUrl(f.url)} target="_blank" rel="noreferrer" className="text-sm text-amber-300 underline break-all">
+                    {f.name}
+                  </a>
+                ))}
+              </div>
+            </div>
             {open.notes && (
               <div>
                 <div className="text-[10px] uppercase tracking-wider text-zinc-500 mb-1">Notes</div>
