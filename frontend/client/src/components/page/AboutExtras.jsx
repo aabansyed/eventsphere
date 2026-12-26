@@ -51,6 +51,7 @@ export default function AboutExtras() {
               <p className={`mt-3 text-sm leading-relaxed ${theme.textMutedClass}`}>{answer}</p>
             </details>
           ))}
+          <p className="mt-8 text-[10px] opacity-40">3D model credits (CC BY 4.0 / CC0): Littlest Tokyo by Glen Fox; robot, AI helmet, car, chair, plant and camera from Khronos glTF Sample Assets.</p>
         </div>
       </section>
     </>

@@ -6,12 +6,14 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 // Asli textured models: public/models/. hospital.glb aap khud rakh sakte hain
-const FREE = ['building', 'stall', 'ai', 'robot', 'camera'];
+const FREE = ['building', 'stall', 'ai', 'robot', 'camera', 'car'];
+// har model ka apna size, taake card mein theek baithe
+const SIZE = { camera: 0.88, car: 1.22, stall: 1.02, robot: 1.08, ai: 0.86, building: 1.04 };
 const byCategory = (category = '') => {
-  if (/health|med|hosp/i.test(category)) return 'hospital';
+  if (/health|med|hosp/i.test(category)) return 'building';
   if (/robot|industr/i.test(category)) return 'robot';
   if (/\bai\b|tech|cloud|software/i.test(category)) return 'ai';
-  if (/mobil|auto|aero|transport/i.test(category)) return 'stall';
+  if (/mobil|auto|aero|transport/i.test(category)) return 'car';
   if (/media|film|photo/i.test(category)) return 'camera';
   return 'building';
 };
@@ -88,10 +90,8 @@ async function buildStall() {
 // category wala model; wo pehle lag chuka ho to koi aur
 export function modelsFor(events) {
   const used = new Set();
-  // pehla ghair-hospital card hamesha exhibition stall
-  const stallAt = events.findIndex((event) => byCategory(event.category) !== 'hospital');
   return events.map((event, i) => {
-    let kind = i === stallAt ? 'stall' : byCategory(event.category);
+    let kind = byCategory(event.category);
     if (used.has(kind)) kind = FREE.find((k) => !used.has(k)) || FREE[i % FREE.length];
     used.add(kind);
     return kind;
@@ -145,7 +145,7 @@ export default function Model3D({ kind, turns }) {
         object.updateMatrixWorld(true);
         const bounds = new THREE.Box3().setFromObject(object, true);
         const sphere = bounds.getBoundingSphere(new THREE.Sphere());
-        const fit = 2 / sphere.radius;
+        const fit = (2 / sphere.radius) * (SIZE[kind] || 1);
         object.scale.multiplyScalar(fit);
         object.position.sub(sphere.center.multiplyScalar(fit));
         model.add(object);

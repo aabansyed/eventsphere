@@ -9,55 +9,46 @@ import Model3D, { modelsFor } from './Model3D';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 
-// [base rang, pehla dhabba, doosra dhabba]
-const BACKDROPS = [
-  ['#c46a00', '#d9b400', '#b23a00'],
-  ['#c9a400', '#b0006d', '#e07000'],
-  ['#93b4b8', '#007f8c', '#050a3a'],
-  ['#3b2a8c', '#c0267e', '#1fb5a5'],
-];
+// har model ke liye vintage rang: [beech, kinara] aur pattern
+const VINTAGE = {
+  camera: ['#c9a77c', '#4a2f1d', 'rays'],
+  car: ['#a9bcae', '#24423c', 'stripes'],
+  stall: ['#e3c88f', '#7a4a1e', 'rays'],
+  robot: ['#9fb3bd', '#1f3a4d', 'grid'],
+  ai: ['#b8706a', '#3c1518', 'rings'],
+  building: ['#e8d8b4', '#6b6a3f', 'rings'],
+};
+const INK = 'rgba(255,244,214,0.13)';
+const PATTERNS = {
+  rays: `repeating-conic-gradient(from 0deg at 50% 50%, ${INK} 0deg 7deg, transparent 7deg 18deg)`,
+  stripes: `repeating-linear-gradient(115deg, ${INK} 0 16px, transparent 16px 46px)`,
+  grid: `repeating-linear-gradient(0deg, ${INK} 0 1px, transparent 1px 34px), repeating-linear-gradient(90deg, ${INK} 0 1px, transparent 1px 34px)`,
+  rings: `repeating-radial-gradient(circle at 50% 46%, transparent 0 30px, ${INK} 30px 32px)`,
+};
+// purane kaghaz jaisa daana
+const GRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3"/></filter><rect width="160" height="160" filter="url(#n)" opacity="0.55"/></svg>')}")`;
 
-const SHAPES = [0, 1, 2, 3, 4, 5];
-const loop = (seconds, delay = 0) => ({ duration: seconds, delay, repeat: Infinity, ease: 'easeInOut' });
-
-// har card ke peeche alag floating animation
-function floatProps(style, i) {
-  const at = { left: `${(i * 37) % 80}%`, top: `${(i * 53) % 80}%` };
-  const size = 50 + ((i * 29) % 70);
-  if (style === 0) { // bubbles upar udte hain
-    return { style: { left: at.left, top: '100%', width: size, height: size, borderRadius: '50%' }, animate: { y: [0, -520], x: [0, i % 2 ? 40 : -40, 0] }, transition: { ...loop(6 + i, i * 0.8), ease: 'linear' } };
-  }
-  if (style === 1) { // rings phailte hain
-    return { style: { left: '50%', top: '50%', x: '-50%', y: '-50%', width: 120, height: 120, borderRadius: '50%', border: '10px solid', background: 'none' }, animate: { scale: [0.2, 4], opacity: [1, 0] }, transition: { ...loop(4.8, i * 0.8), ease: 'easeOut' } };
-  }
-  if (style === 2) { // tircha girti lines
-    return { style: { left: at.left, top: '-30%', width: 14, height: size * 1.6, borderRadius: 99, rotate: 30 }, animate: { y: [0, 600], x: [0, -300] }, transition: { ...loop(3 + (i % 3), i * 0.5), ease: 'linear' } };
-  }
-  // ghoomte chokor
-  return { style: { ...at, width: size, height: size, borderRadius: 14 }, animate: { rotate: [0, 180, 360], y: [0, -60, 0], scale: [1, 0.5, 1] }, transition: loop(5 + i) };
-}
-
-function ColorBackdrop({ colors: [base, one, two], style }) {
+function ColorBackdrop({ kind }) {
   const still = useReducedMotion();
+  const [light, dark, pattern] = VINTAGE[kind] || VINTAGE.building;
   return (
-    <div className="absolute inset-0 overflow-hidden" style={{ background: base }}>
+    <div className="absolute inset-0 overflow-hidden rounded-sm" style={{ background: `radial-gradient(circle at 50% 42%, ${light}, ${dark} 92%)` }}>
       <motion.div
-        className="absolute -inset-1/2"
-        style={{ background: `radial-gradient(circle at 30% 35%, ${one}, transparent 35%), radial-gradient(circle at 70% 70%, ${two}, transparent 35%)` }}
-        animate={still ? undefined : { rotate: 360 }}
-        transition={{ duration: 12, repeat: Infinity, ease: 'linear' }}
+        className={pattern === 'rays' ? 'absolute -inset-1/2' : 'absolute inset-0'}
+        style={{ backgroundImage: PATTERNS[pattern] }}
+        animate={still || pattern !== 'rays' ? undefined : { rotate: 360 }}
+        transition={{ duration: 80, repeat: Infinity, ease: 'linear' }}
       />
-      {!still && SHAPES.map((i) => {
-        const { style: shape, ...motionProps } = floatProps(style, i);
-        const color = i % 2 ? one : two;
-        return <motion.span key={i} className="absolute opacity-60" style={{ background: color, borderColor: color, ...shape }} {...motionProps} />;
-      })}
+      <div className="absolute inset-0 opacity-40 mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
+      <div className="absolute inset-0 shadow-[inset_0_0_70px_rgba(30,15,5,0.65)]" />
+      <div className="absolute inset-3 border border-[#f3e5bd]/50" />
+      <div className="absolute inset-[18px] border border-[#f3e5bd]/20" />
     </div>
   );
 }
 
 // Frame ke peeche rang, aur us se bahar nikalta 3D model
-function PopCard({ expo, kind, index, downX }) {
+function PopCard({ expo, kind, downX }) {
   const { theme } = useTheme();
   const [turns, setTurns] = useState(0);
 
@@ -68,13 +59,13 @@ function PopCard({ expo, kind, index, downX }) {
         onPointerDown={(e) => { downX.current = e.clientX; }}
         onClick={(e) => { if (Math.abs(e.clientX - downX.current) < 6) setTurns((t) => t + 1); }}
       >
-        <ColorBackdrop colors={BACKDROPS[index % BACKDROPS.length]} style={index % 4} />
+        <ColorBackdrop kind={kind} />
         <div className="pointer-events-none absolute -inset-x-6 -inset-y-12">
           <Model3D kind={kind} turns={turns} />
         </div>
       </div>
       <div className="flex justify-between gap-3 text-sm">
-        <span className="truncate font-bold uppercase">{expo.title}</span>
+        <span className="line-clamp-2 font-bold uppercase">{expo.title}</span>
         <Link to={`/events/${expo.id}`} className={`shrink-0 ${theme.accentTextClass}`}>Explore →</Link>
       </div>
     </div>
@@ -110,7 +101,7 @@ function FeaturedSlider() {
   return (
     <section className="overflow-hidden py-24">
       <div className="mx-auto mb-10 flex max-w-6xl items-end justify-between px-6">
-        <h2 className="text-4xl font-bold sm:text-6xl">Drag. Discover.</h2>
+        <h2 className="text-4xl font-bold sm:text-6xl">Most-loved expos &amp; workshops.</h2>
         <div className="flex gap-3">
           <button type="button" aria-label="Previous" className={arrow} onClick={() => slider.current?.goToPrev()}><ArrowLeft className="h-4 w-4" /></button>
           <button type="button" aria-label="Next" className={arrow} onClick={() => slider.current?.goToNext()}><ArrowRight className="h-4 w-4" /></button>
@@ -118,9 +109,10 @@ function FeaturedSlider() {
       </div>
       <div ref={wrap} className="flex cursor-grab touch-pan-y select-none active:cursor-grabbing">
         {slides.map((expo, i) => (
-          <PopCard key={`${expo.id}-${i}`} expo={expo} kind={kinds[i % base.length]} index={i} downX={downX} />
+          <PopCard key={`${expo.id}-${i}`} expo={expo} kind={kinds[i % base.length]} downX={downX} />
         ))}
       </div>
+      <p className="mt-6 text-center text-[10px] opacity-40">3D models: Khronos glTF Sample Assets (CC0 / CC BY 4.0: watch © Khronos, shoe © Shopify)</p>
     </section>
   );
 }
