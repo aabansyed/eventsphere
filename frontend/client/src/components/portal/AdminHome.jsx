@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { useAppState } from '../../context/AppStateContext';
 import ApprovalStubs from './ApprovalStubs';
-import DayArc from './DayArc';
 import HallRadar from './HallRadar';
 import LedgerStrip from './LedgerStrip';
 import LiveTicker from './LiveTicker';
@@ -62,7 +61,6 @@ export default function AdminHome({ name, onNavigate }) {
           <HallRadar booths={booths} pendingBoothIds={pending.map((a) => a.preferredBooth)} />
         </div>
         <div className="xl:col-span-4 portal-col">
-          <DayArc />
           <LiveTicker pool={pool} title="Across the show" eyebrow="Live feed" />
         </div>
       </div>

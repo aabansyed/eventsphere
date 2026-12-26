@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ExpoHallIllustration } from '../../components/common/ExhibitionVisuals';
 import PublicLayout from '../../components/layout/PublicLayout';
+import GsapHeading from '../../components/motion/GsapHeading';
 import Reveal from '../../components/motion/Reveal';
 import TiltCard from '../../components/motion/TiltCard';
 import VelocityMarquee from '../../components/motion/VelocityMarquee';
@@ -54,6 +55,7 @@ export default function EventsPage() {
   // Schedule tab: exhibitor ki approved exhibitions, type (Event / Workshop) ke hisaab se
   const scheduleItems = filteredExpos.filter(
     (e) =>
+      tab !== 'schedule' ||
       sessionFilter === 'All' ||
       (sessionFilter === 'Bookmarked' ? bookmarkedExpoIds.includes(e.id) : e.type === sessionFilter)
   );
@@ -222,9 +224,14 @@ export default function EventsPage() {
           </div>
         )}
 
-        {/* SCHEDULE & WORKSHOPS (Schedule tab) */}
-        {tab === 'schedule' && (
-          <div className="mt-6">
+        {/* SCHEDULE & WORKSHOPS (All + Schedule tab) */}
+        {(tab === 'all' || tab === 'schedule') && (
+          <div className={tab === 'all' ? 'mt-20' : 'mt-6'}>
+            {tab === 'all' && (
+              <div className="border-b border-white/10 pb-6">
+                <GsapHeading text="Schedule & Workshops" className="text-4xl text-white" />
+              </div>
+            )}
             {scheduleItems.map((item, sIdx) => {
               const isBookmarked = bookmarkedExpoIds.includes(item.id);
               const isReg = registeredExpoIds.includes(item.id);
