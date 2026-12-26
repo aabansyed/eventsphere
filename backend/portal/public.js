@@ -3,7 +3,6 @@ var express = require("express");
 var sendemail = require("../service/emailservice.js");
 var { mailUser } = require("../config/mailer");
 var h = require("./helpers");
-var sendemail = require("../service/emailservice.js");
 var router = express.Router();
 var EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -90,24 +89,6 @@ router.get("/booths/slots", async (req, res) => {
   res.json({ "taken": takenSlots, "free": h.TIME_SLOTS.filter((s) => takenSlots.indexOf(s) === -1) });
 });
 
-// Ek email par 24 ghante mein 3 thank-you mail, taake koi form se spam na kare
-var thanked = {};
-function sendThanks(name, email, ticketId) {
-  var now = Date.now();
-  var hits = (thanked[email] || []).filter(function (t) { return now - t < 24 * 60 * 60 * 1000; });
-  if (hits.length >= 3) return Promise.resolve(false);
-  thanked[email] = hits.concat(now);
-  var safeName = name.slice(0, 60).replace(/[<>&"]/g, "");
-  var html = "<p>Hi " + safeName + ",</p><p>Thank you for contacting EventSphere. We received your message and will reply within 24 hours.</p>" +
-    "<p>Your reference: <b>" + ticketId + "</b></p><p>EventSphere Team</p>";
-  return new Promise(function (resolve) {
-    sendemail(email, "Thank you for contacting EventSphere (" + ticketId + ")", html, function (err) {
-      if (err) console.log("Contact email error:", err.message);
-      resolve(!err);
-    });
-  });
-}
-
 // POST /portal/contact -> Contact page ka form (admin ke "Contact Leads" mein dikhta hai)
 var contactHits = {};
 var NAME_REGEX = /^\p{L}[\p{L}\p{M} .'-]{1,59}$/u;
@@ -157,9 +138,6 @@ router.post("/contact", async (req, res) => {
     "isRead": false, "createdAt": new Date()
   });
   var ticketId = "TKT-" + String(result.insertedId).slice(-5).toUpperCase();
-<<<<<<< HEAD
-  var emailSent = await sendThanks(name, email, ticketId);
-=======
 
   // message pehle hi save ho chuka hai, email fail ho to bhi form success rahe
   var emailSent = false;
@@ -176,7 +154,6 @@ router.post("/contact", async (req, res) => {
       "<p>Hi " + escapeHtml(greet) + ",</p><p>We have received your message and our team will respond within 24 hours.</p>" +
       "<p>Your reference: <b>" + ticketId + "</b></p><p>If you did not send us a message, you can ignore this email.</p>");
   }
->>>>>>> origin/main
   res.json({ "ok": true, "ticketId": ticketId, "emailSent": emailSent });
 });
 
