@@ -323,20 +323,6 @@ export default function DashboardLayout({
                     <UserRound className="w-3.5 h-3.5" /> My Profile
                   </button>
                   <Link
-                    to="/dashboard/admin"
-                    onClick={() => setProfileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-xl hover:bg-white/10 text-white"
-                  >
-                    Admin / Organizer Portal
-                  </Link>
-                  <Link
-                    to="/dashboard/exhibitor"
-                    onClick={() => setProfileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-xl hover:bg-white/10 text-white"
-                  >
-                    Exhibitor Portal
-                  </Link>
-                  <Link
                     to="/"
                     onClick={() => setProfileMenuOpen(false)}
                     className="block px-3 py-2 rounded-xl hover:bg-white/10 text-zinc-300"
