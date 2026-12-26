@@ -3,7 +3,6 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ExpoHallIllustration } from '../../components/common/ExhibitionVisuals';
 import PublicLayout from '../../components/layout/PublicLayout';
-import GsapHeading from '../../components/motion/GsapHeading';
 import Reveal from '../../components/motion/Reveal';
 import TiltCard from '../../components/motion/TiltCard';
 import VelocityMarquee from '../../components/motion/VelocityMarquee';
@@ -20,16 +19,12 @@ export default function EventsPage() {
   const { theme } = useTheme();
   const {
     expos,
-    sessions,
     exhibitors,
     getPhoto,
     getSeatsLeft,
     bookmarkedExpoIds,
     toggleBookmarkExpo,
-    registeredSessionIds,
-    toggleSessionRegistration,
-    bookmarkedSessionIds,
-    toggleBookmarkSession,
+    registeredExpoIds,
   } = useAppState();
 
   const location = useLocation();
@@ -56,31 +51,18 @@ export default function EventsPage() {
     );
   }, [expos, search]);
 
-  const filteredSessions = useMemo(() => {
-    return sessions.filter((s) => {
-      const matchQuery =
-        s.title.toLowerCase().includes(search.toLowerCase()) ||
-        s.speaker.toLowerCase().includes(search.toLowerCase()) ||
-        s.topic.toLowerCase().includes(search.toLowerCase());
-      // Type filters sirf Schedule tab par lagte hain, "All" tab par sab sessions dikhte hain
-      const matchType =
-        tab !== 'schedule' ||
-        sessionFilter === 'All' ||
-        (sessionFilter === 'Bookmarked' && bookmarkedSessionIds.includes(s.id)) ||
-        s.type === sessionFilter;
-      return matchQuery && matchType;
-    });
-  }, [sessions, search, sessionFilter, bookmarkedSessionIds, tab]);
+  // Schedule tab: exhibitor ki approved exhibitions, type (Event / Workshop) ke hisaab se
+  const scheduleItems = filteredExpos.filter(
+    (e) =>
+      sessionFilter === 'All' ||
+      (sessionFilter === 'Bookmarked' ? bookmarkedExpoIds.includes(e.id) : e.type === sessionFilter)
+  );
 
-  // Bookmarked tab: sirf saved expos aur sessions
+  // Bookmarked tab: sirf saved expos
   const savedExpos = filteredExpos.filter((e) => bookmarkedExpoIds.includes(e.id));
-  const savedSessions = filteredSessions.filter((s) => bookmarkedSessionIds.includes(s.id));
   const visibleExpos = tab === 'bookmarked' ? savedExpos : filteredExpos;
-  const visibleSessions = tab === 'bookmarked' ? savedSessions : filteredSessions;
-  const bookmarkCount =
-    expos.filter((e) => bookmarkedExpoIds.includes(e.id)).length +
-    sessions.filter((s) => bookmarkedSessionIds.includes(s.id)).length;
-  const nothingSaved = tab === 'bookmarked' && !savedExpos.length && !savedSessions.length;
+  const bookmarkCount = expos.filter((e) => bookmarkedExpoIds.includes(e.id)).length;
+  const nothingSaved = tab === 'bookmarked' && !savedExpos.length;
 
   return (
     <PublicLayout>
@@ -90,7 +72,7 @@ export default function EventsPage() {
         eyebrow="Expos & Schedules"
         title="Find your next"
         accent="trade show."
-        description="Register for international expos, and reserve keynote and workshop seats before you travel."
+        description="Register for international expos, and reserve event and workshop seats before you travel."
         visual={
           <Suspense fallback={null}>
             <PageVisual kind="events" />
@@ -98,7 +80,7 @@ export default function EventsPage() {
         }
         meta={[
           { value: String(expos.length), label: 'Flagship expos' },
-          { value: String(sessions.length), label: 'Sessions & workshops' },
+          { value: String(expos.filter((e) => e.type === 'Workshop').length), label: 'Workshops' },
           { value: String(exhibitors.length), label: 'Verified exhibitors' },
         ]}
       >
@@ -135,17 +117,17 @@ export default function EventsPage() {
             value={tab}
             onChange={setTab}
             tabs={[
-              { id: 'all', label: 'All', count: expos.length + sessions.length },
+              { id: 'all', label: 'All', count: expos.length },
               { id: 'expos', label: 'Expos', count: expos.length },
-              { id: 'schedule', label: 'Schedule & Workshops', count: sessions.length },
+              { id: 'schedule', label: 'Schedule & Workshops', count: expos.length },
               { id: 'bookmarked', label: 'Bookmarked', count: bookmarkCount },
             ]}
           />
           <div className="pb-4">
             {tab === 'schedule' && (
               <TextFilters
-                label="Filter sessions"
-                options={['All', 'Keynote', 'Workshop', 'Bookmarked']}
+                label="Filter schedule"
+                options={['All', 'Event', 'Workshop', 'Bookmarked']}
                 value={sessionFilter}
                 onChange={setSessionFilter}
               />
@@ -154,7 +136,7 @@ export default function EventsPage() {
         </div>
 
         {/* EXPOS (All + Expos tab) */}
-        {(tab === 'all' || tab === 'expos' || savedExpos.length > 0 && tab === 'bookmarked') && (
+        {(tab === 'all' || tab === 'expos' || (tab === 'bookmarked' && savedExpos.length > 0)) && (
           <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2">
             {visibleExpos.map((expo, idx) => {
               const isSaved = bookmarkedExpoIds.includes(expo.id);
@@ -240,73 +222,66 @@ export default function EventsPage() {
           </div>
         )}
 
-        {/* SCHEDULE & WORKSHOPS (All + Schedule tab) */}
-        {(tab === 'all' || tab === 'schedule' || savedSessions.length > 0 && tab === 'bookmarked') && (
-          <div className={tab === 'all' ? 'mt-20' : 'mt-6'}>
-            {tab === 'all' && (
-              <div className="border-b border-white/10 pb-6">
-                <GsapHeading text="Schedule & Workshops" className="text-4xl text-white" />
-              </div>
-            )}
-            {visibleSessions.map((ses, sIdx) => {
-              const isBookmarked = bookmarkedSessionIds.includes(ses.id);
-              const isReg = registeredSessionIds.includes(ses.id);
-              const expo = expos.find((e) => e.id === ses.expoId);
+        {/* SCHEDULE & WORKSHOPS (Schedule tab) */}
+        {tab === 'schedule' && (
+          <div className="mt-6">
+            {scheduleItems.map((item, sIdx) => {
+              const isBookmarked = bookmarkedExpoIds.includes(item.id);
+              const isReg = registeredExpoIds.includes(item.id);
               return (
-                <Reveal key={ses.id} delay={Math.min(sIdx, 4) * 0.05} y={20}>
+                <Reveal key={item.id} delay={Math.min(sIdx, 4) * 0.05} y={20}>
                   <div className="grid gap-5 border-b border-white/10 py-8 lg:grid-cols-12 lg:items-center">
                     <div className="lg:col-span-3">
-                      <p className="font-display text-3xl leading-none text-white">{ses.day}</p>
-                      <p className="mt-2 text-xs uppercase tracking-[0.16em] text-zinc-500">{ses.timeSlot}</p>
+                      <p className="font-display text-3xl leading-none text-white">{item.date}</p>
+                      <p className="mt-2 text-xs uppercase tracking-[0.16em] text-zinc-500">{item.timeSlot}</p>
                     </div>
 
                     <div className="lg:col-span-6">
                       <p className={`text-[11px] font-semibold uppercase tracking-[0.2em] ${theme.accentTextClass}`}>
-                        {ses.type} · {ses.topic}
+                        {[item.type, item.category].filter(Boolean).join(' · ')}
                       </p>
-                      <h3 className="mt-2 text-xl font-semibold text-white">{ses.title}</h3>
+                      <h3 className="mt-2 text-xl font-semibold text-white">{item.title}</h3>
                       <p className="mt-1 text-sm text-zinc-400">
-                        {ses.speaker} · {ses.location}
-                        {expo && <span className="text-zinc-500"> · {expo.title}</span>}
+                        {[item.exhibitorName, item.venue, item.city].filter(Boolean).join(' · ')}
                       </p>
                     </div>
 
                     <div className="flex items-center gap-3 lg:col-span-3 lg:justify-end">
                       <button
                         type="button"
-                        onClick={() => toggleBookmarkSession(ses.id)}
-                        aria-label="Bookmark session"
+                        onClick={() => toggleBookmarkExpo(item.id)}
+                        aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark event'}
+                        aria-pressed={isBookmarked}
                         className={`inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition ${
                           isBookmarked ? theme.sidebarActiveClass : 'border-white/15 text-zinc-400 hover:text-white'
                         }`}
                       >
                         <Bookmark className={`h-4 w-4 ${isBookmarked ? 'fill-current' : ''}`} />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleSessionRegistration(ses.id)}
-                        className={`cursor-pointer rounded-full px-6 py-2.5 text-xs font-semibold transition ${
+                      <Link
+                        to={`/events/${item.id}`}
+                        className={`rounded-full px-6 py-2.5 text-xs font-semibold transition ${
                           isReg
                             ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
                             : theme.primaryBtnClass
                         }`}
                       >
                         {isReg ? 'Seat confirmed' : 'Reserve seat'}
-                      </button>
+                      </Link>
                     </div>
                   </div>
                 </Reveal>
               );
             })}
-            {tab !== 'bookmarked' && filteredSessions.length === 0 && (
-              <p className={`py-16 text-center text-sm ${theme.textMutedClass}`}>No sessions match your filters.</p>
+            {scheduleItems.length === 0 && (
+              <p className={`py-16 text-center text-sm ${theme.textMutedClass}`}>Nothing matches this filter.</p>
             )}
           </div>
         )}
 
         {nothingSaved && (
           <p className={`py-16 text-center text-sm ${theme.textMutedClass}`}>
-            {search ? 'No bookmarks match your search.' : 'Nothing bookmarked yet. Tap the bookmark icon on an expo or session.'}
+            {search ? 'No bookmarks match your search.' : 'Nothing bookmarked yet. Tap the bookmark icon on an event.'}
           </p>
         )}
       </div>
