@@ -63,6 +63,8 @@
 
 /* Ambient 3D wireframes behind pages (portal + attendee) */
 .ambient-field { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.2; }
+/* R3F apne wrapper par pointer-events:auto lagata hai, jis se buttons ke clicks ruk jate the */
+.ambient-field * { pointer-events: none !important; }
 .ambient-field canvas { width: 100% !important; height: 100% !important; }
 @media (max-width: 900px) { .ambient-field { display: none; } }
 

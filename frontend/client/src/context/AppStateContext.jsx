@@ -129,8 +129,8 @@ export function AppStateProvider({ children }) {
   const [localNotifications, setLocalNotifications] = useState([]);
   const [serverNotifications, setServerNotifications] = useState([]);
   const [bookmarkedExpoIds, setBookmarkedExpoIds] = useState(() => readJson(EXPO_BOOKMARKS_KEY, []));
-  const [registeredSessionIds, setRegisteredSessionIds] = useState(['ses-1']);
-  const [bookmarkedSessionIds, setBookmarkedSessionIds] = useState(() => readJson(BOOKMARKS_STORAGE_KEY, ['ses-1', 'ses-3']));
+  const [registeredSessionIds, setRegisteredSessionIds] = useState([]);
+  const [bookmarkedSessionIds, setBookmarkedSessionIds] = useState(() => readJson(BOOKMARKS_STORAGE_KEY, []));
 
   useEffect(() => writeJson(EXPO_BOOKMARKS_KEY, bookmarkedExpoIds), [bookmarkedExpoIds]);
   useEffect(() => writeJson(BOOKMARKS_STORAGE_KEY, bookmarkedSessionIds), [bookmarkedSessionIds]);
