@@ -3,6 +3,7 @@ var jwt = require("jsonwebtoken");
 var bcrypt = require("bcryptjs");
 var multer = require("multer");
 var sendemail = require("../service/emailservice.js");
+var { getTransporter, mailUser } = require("../config/mailer");
 var verifyToken = require("../middleware/auth");
 var { isAdmin } = require("../middleware/auth");
 var PDFDocument = require("pdfkit");
@@ -271,9 +272,9 @@ router.delete('/deleteusers/:id', async (req, res) => {
             createdAt: new Date(),
           });
 
-          var emailSent = await transporter
+          var emailSent = await getTransporter()
             .sendMail({
-              from: process.env.EMAIL_USER,
+              from: mailUser(),
               to: user.email,
               subject: `Your ${user.role} account has been deleted`,
               text: `Dear ${user.name},

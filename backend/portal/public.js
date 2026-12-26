@@ -1,5 +1,7 @@
 // PUBLIC routes (login ki zaroorat nahi): events, exhibitors, booths, contact form
 var express = require("express");
+var sendemail = require("../service/emailservice.js");
+var { mailUser } = require("../config/mailer");
 var h = require("./helpers");
 var sendemail = require("../service/emailservice.js");
 var router = express.Router();
@@ -107,8 +109,37 @@ function sendThanks(name, email, ticketId) {
 }
 
 // POST /portal/contact -> Contact page ka form (admin ke "Contact Leads" mein dikhta hai)
+var contactHits = {};
+var NAME_REGEX = /^\p{L}[\p{L}\p{M} .'-]{1,59}$/u;
+
+// true sirf tab jab email sach mein chali gayi ho
+var sendMailSafe = (to, subject, html) => new Promise((resolve) => {
+  sendemail(to, subject, html, (err, info) => {
+    if (err) console.error("Contact email error:", err.message);
+    resolve(!err && !(info && info.response === "skipped"));
+  });
+});
+
+// ek address par 24 ghante mein 3 thank-you emails
+var thanked = new Map();
+var mayThank = (email) => {
+  var now = Date.now();
+  if (thanked.size > 5000) thanked.clear();
+  var hits = (thanked.get(email) || []).filter((t) => now - t < 86400000);
+  if (hits.length >= 3) return false;
+  thanked.set(email, hits.concat(now));
+  return true;
+};
+var escapeHtml = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 router.post("/contact", async (req, res) => {
   var b = req.body || {};
+  // hidden "company" field sirf bots bharte hain
+  if (b.company) return res.json({ "ok": true, "ticketId": "TKT-00000" });
+  var ip = req.ip || "unknown";
+  var now = Date.now();
+  contactHits[ip] = (contactHits[ip] || []).filter((t) => now - t < 600000);
+  if (contactHits[ip].length >= 5) return res.status(429).json({ "message": "Too many messages. Please try again later." });
+  contactHits[ip].push(now);
   var name = String(b.name || "").trim();
   var email = String(b.email || "").trim().toLowerCase();
   var subject = String(b.subject || "").trim();
@@ -126,7 +157,26 @@ router.post("/contact", async (req, res) => {
     "isRead": false, "createdAt": new Date()
   });
   var ticketId = "TKT-" + String(result.insertedId).slice(-5).toUpperCase();
+<<<<<<< HEAD
   var emailSent = await sendThanks(name, email, ticketId);
+=======
+
+  // message pehle hi save ho chuka hai, email fail ho to bhi form success rahe
+  var emailSent = false;
+  var to = process.env.CONTACT_TO || mailUser();
+  if (to) {
+    var html = "<p><b>" + escapeHtml(name) + "</b> (" + escapeHtml(email) + ")</p><p>Category: " + escapeHtml(category) +
+      "</p><p>" + escapeHtml(message).replace(/\n/g, "<br>") + "</p>";
+    sendMailSafe(to, "[" + ticketId + "] Contact form: " + subject, html); // team ko, iska wait nahi
+  }
+  // Sender ko thank-you. Template fixed hai taake form se koi dusron ko spam na bhej sake.
+  if (mayThank(email)) {
+    var greet = NAME_REGEX.test(name) ? name : "there";
+    emailSent = await sendMailSafe(email, "Thank you for contacting EventSphere (" + ticketId + ")",
+      "<p>Hi " + escapeHtml(greet) + ",</p><p>We have received your message and our team will respond within 24 hours.</p>" +
+      "<p>Your reference: <b>" + ticketId + "</b></p><p>If you did not send us a message, you can ignore this email.</p>");
+  }
+>>>>>>> origin/main
   res.json({ "ok": true, "ticketId": ticketId, "emailSent": emailSent });
 });
 

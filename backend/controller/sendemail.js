@@ -1,20 +1,12 @@
-const nodemailer = require("nodemailer");
-
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
+const { getTransporter, mailUser } = require("../config/mailer");
 
 async function sendResetLink(toEmail, token) {
   try {
     const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
     const link = `${frontendUrl}/reset-password/${token}`;
 
-    await transporter.sendMail({
-      from: process.env.EMAIL_USER,
+    await getTransporter().sendMail({
+      from: mailUser(),
       to: toEmail,
       subject: "Reset Your Password",
       html: `<p>Click the link below to reset your password:</p>
