@@ -212,7 +212,8 @@ router.delete("/users/:id", async (req, res) => {
 function mapLead(c) {
   return {
     "id": String(c._id), "ticketId": "TKT-" + String(c._id).slice(-5).toUpperCase(), "name": c.name, "email": c.email, "category": c.category || "General", "subject": c.subject || "(no subject)",
-    "message": c.message, "isRead": !!c.isRead, "createdAt": c.createdAt
+    "message": c.message, "isRead": !!c.isRead, "createdAt": c.createdAt,
+    "status": c.isRead ? "Read" : "Unread", "submittedAt": c.createdAt
   };
 }
 
