@@ -23,7 +23,7 @@ export default function AdminHome({ name, onNavigate }) {
     `${liveExhibitions} exhibition${liveExhibitions === 1 ? '' : 's'} live on the Events page`,
     `${booked.length} of ${booths.length} booths booked · ${occupancy}% occupancy`,
     `${reserved.length} booth${reserved.length === 1 ? '' : 's'} on hold`,
-    `${expos.length} active expos`,
+    `${expos.length} live events`,
   ];
 
   return (
@@ -33,8 +33,8 @@ export default function AdminHome({ name, onNavigate }) {
       <LedgerStrip
         items={[
           { label: 'Floor occupancy', value: occupancy, suffix: '%', bar: occupancy, sub: `${booked.length} of ${booths.length} booths booked` },
-          { label: 'Awaiting review', value: pending.length, bar: applications.length ? (pending.length / applications.length) * 100 : 0, sub: `${pendingExhibitions.length} exhibitions · ${pending.length - pendingExhibitions.length} signups` },
-          { label: 'Exhibitors', value: exhibitors.length, sub: `${expos.length} active expos · ${liveExhibitions} exhibitions` },
+          { label: 'Awaiting review', value: pending.length, bar: applications.length ? (pending.length / applications.length) * 100 : 0, sub: `${pendingExhibitions.length} exhibition requests · ${pending.length - pendingExhibitions.length} exhibitor signups` },
+          { label: 'Exhibitors', value: exhibitors.length, sub: `${expos.length} live events · ${liveExhibitions} from exhibitors` },
           { label: 'Booked revenue', value: revenue / 1000, prefix: '$', suffix: 'K', decimals: 1, sub: 'from booked booth fees' },
         ]}
       />
