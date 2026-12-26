@@ -1,6 +1,6 @@
 import { AlertCircle, ArrowRight, Loader2 } from 'lucide-react';
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import AuthStage from '../../components/auth/AuthStage';
 import Field from '../../components/auth/Field';
 import PassCard from '../../components/auth/PassCard';
@@ -27,7 +27,11 @@ export default function SignInPage() {
   const [errorKey, setErrorKey] = useState(0);
   const [loading, setLoading] = useState(false);
 
-  if (user) return <Navigate to={REDIRECT[user.role] || '/events'} replace />;
+  const [params] = useSearchParams();
+  const goTo = (role) =>
+    role === 'attendee' && params.get('next') === 'invite' ? '/get-started?role=exhibitor' : REDIRECT[role] || '/events';
+
+  if (user) return <Navigate to={goTo(user.role)} replace />;
 
   const fail = (msg) => {
     setError(msg);
@@ -46,7 +50,7 @@ export default function SignInPage() {
     setLoading(true);
     const [res] = await Promise.all([login({ email, password }), new Promise((r) => setTimeout(r, 450))]);
     if (!res.ok) return fail(res.error);
-    navigate(REDIRECT[res.profile.role] || '/events', { replace: true });
+    navigate(goTo(res.profile.role), { replace: true });
     return undefined;
   };
 

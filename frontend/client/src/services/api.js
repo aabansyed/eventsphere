@@ -206,6 +206,7 @@ export const adminApi = {
   users: () => request('/admin/portal/users'),
   user: (id) => request(`/admin/portal/users/${enc(id)}`),
   updateUser: (id, payload) => request(`/admin/portal/users/${enc(id)}`, { method: 'PUT', body: payload }),
+  inviteExhibitor: (id) => request(`/admin/portal/users/${enc(id)}/invite-exhibitor`, { method: 'POST' }),
   deleteUser: (id) => request(`/admin/portal/users/${enc(id)}`, { method: 'DELETE' }),
   contacts: () => request('/admin/portal/contacts'),
   markContact: (id, isRead) => request(`/admin/portal/contacts/${enc(id)}`, { method: 'PUT', body: { isRead } }),

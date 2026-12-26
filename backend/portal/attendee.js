@@ -142,6 +142,9 @@ router.post("/become-exhibitor", function (req, res) {
     var db = await h.ConnectToDb();
     var uid = new h.ObjectId(req.user.id);
     if (req.user.role === "exhibitor") return res.status(409).json({ "message": "You are already an exhibitor." });
+    var account = await db.collection("users").findOne({ "_id": uid });
+    var invited = Boolean(account && account.exhibitorInvitedAt && Date.now() - new Date(account.exhibitorInvitedAt).getTime() < 14 * 24 * 60 * 60 * 1000);
+    if (invited) await db.collection("exhibitors").deleteMany({ "userid": uid, "status": "pending" });
     if (await db.collection("exhibitors").findOne({ "userid": uid, "status": "pending" })) {
       return res.status(409).json({ "message": "Your request is already pending." });
     }
@@ -153,8 +156,12 @@ router.post("/become-exhibitor", function (req, res) {
       "expoInterest": String(b.expoInterest || "").trim(),
       "logo": logo ? logo.path : null, "document": doc.path, "documentName": doc.originalname,
       "documents": docs.map(function (d) { return { "path": d.path, "name": d.originalname }; }),
-      "status": "pending", "createdAt": new Date()
+      "status": invited ? "approved" : "pending", "createdAt": new Date()
     });
+    if (invited) {
+      await db.collection("users").updateOne({ "_id": uid }, { "$set": { "role": "exhibitor" }, "$unset": { "exhibitorInvitedAt": "" } });
+      return res.json({ "ok": true, "approved": true, "message": "Your exhibitor portal is ready." });
+    }
     res.json({ "ok": true, "message": "Request sent. Wait for admin approval." });
   });
 });

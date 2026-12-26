@@ -29,6 +29,8 @@ export default function GetStartedPage() {
 
   // Login attendee bhi yahan se "Become an exhibitor" request bhej sakta hai
   if (user && !(user.role === 'attendee' && wantsExhibitor)) return <Navigate to={REDIRECT[user.role] || '/events'} replace />;
+  // Email invite: pehle apne account se sign in karo
+  if (!user && wantsExhibitor && params.get('invite')) return <Navigate to="/signin?next=invite" replace />;
   return wantsExhibitor ? <ExhibitorSignup /> : <RoleChooser />;
 }
 
@@ -138,6 +140,10 @@ function ExhibitorSignup() {
     if (!res.ok) {
       setPending(null);
       setFormError(res.error);
+      return;
+    }
+    if (res.approved) {
+      window.location.assign('/dashboard/exhibitor'); // naya role load karne ke liye
       return;
     }
     setSent(true);

@@ -459,7 +459,8 @@ export function AppStateProvider({ children }) {
   /** "Become an exhibitor": company details + registration document (FormData). */
   const submitExhibitorRequest = async (formData) => {
     try {
-      await attendeeApi.becomeExhibitor(formData);
+      const sent = await attendeeApi.becomeExhibitor(formData);
+      if (sent.approved) return { ok: true, approved: true };
       await loadPrivate('attendee');
       return { ok: true };
     } catch (e) {
@@ -749,6 +750,7 @@ export function AppStateProvider({ children }) {
 
   const updateUserStatus = (userId, status) => adminRun(() => adminApi.updateUser(userId, { status: String(status).toLowerCase() }));
   const updateUserRole = (userId, role) => adminRun(() => adminApi.updateUser(userId, { role }));
+  const inviteExhibitor = (userId) => adminRun(() => adminApi.inviteExhibitor(userId));
   const deleteUser = (userId) => adminRun(() => adminApi.deleteUser(userId));
 
   const getUserDetails = async (id) => {
@@ -867,6 +869,7 @@ export function AppStateProvider({ children }) {
         users,
         updateUserRole,
         updateUserStatus,
+        inviteExhibitor,
         deleteUser,
         getUserDetails,
         contactLeads,

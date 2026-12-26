@@ -10,7 +10,7 @@ const FILTERS = ['All', 'Pending', 'Approved', 'Rejected'];
 /** Admin > Attendees: users ki table, role badalna, status filters, view / accept / reject / pending / delete. */
 export default function AttendeesPanel({ searchQuery = '' }) {
   const { theme } = useTheme();
-  const { users, updateUserStatus, deleteUser, user: me } = useAppState();
+  const { users, updateUserStatus, inviteExhibitor, deleteUser, user: me } = useAppState();
   const [filter, setFilter] = useState('All');
   const [query, setQuery] = useState(searchQuery);
   useEffect(() => {
@@ -18,6 +18,16 @@ export default function AttendeesPanel({ searchQuery = '' }) {
   }, [searchQuery]);
   const [openId, setOpenId] = useState(null);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const invite = async (u) => {
+    if (!window.confirm(`Send an exhibitor invitation email to ${u.email}?`)) return;
+    setError('');
+    setNotice('Sending invitation...');
+    const res = await inviteExhibitor(u.id);
+    setNotice(res.ok ? `Invitation sent to ${u.email}.` : '');
+    if (!res.ok) setError(res.error);
+  };
 
   const counts = FILTERS.reduce((acc, f) => ({ ...acc, [f]: f === 'All' ? users.length : users.filter((u) => u.status === f).length }), {});
 
@@ -58,6 +68,10 @@ export default function AttendeesPanel({ searchQuery = '' }) {
         <div className="px-4 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-xs text-rose-200">{error}</div>
       )}
 
+      {notice && (
+        <div className="px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-xs text-emerald-200">{notice}</div>
+      )}
+
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead className="text-zinc-400 border-b border-white/10">
@@ -78,7 +92,21 @@ export default function AttendeesPanel({ searchQuery = '' }) {
                   <div className="text-zinc-400">{u.email}</div>
                 </td>
                 <td className="py-3.5 pr-3">
-                  <span className="text-zinc-200">{u.role}</span>
+                  {u.role === 'Attendee' ? (
+                    <>
+                      <select
+                        value="Attendee"
+                        onChange={(e) => e.target.value === 'Exhibitor' && invite(u)}
+                        className={`px-2.5 py-1 rounded-lg text-xs border ${theme.inputClass}`}
+                      >
+                        <option>Attendee</option>
+                        <option>Exhibitor</option>
+                      </select>
+                      {u.invited && <div className="mt-1 text-[10px] text-amber-300">Invitation sent</div>}
+                    </>
+                  ) : (
+                    <span className="text-zinc-200">{u.role}</span>
+                  )}
                 </td>
                 <td className="py-3.5 pr-3 text-zinc-400 whitespace-nowrap">{u.joined}</td>
                 <td className="py-3.5 pr-3">

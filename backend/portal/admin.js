@@ -140,7 +140,7 @@ function mapUser(u, extra) {
     "role": u.role === "admin" ? "Admin / Organizer" : cap(u.role),
     "status": USER_STATUS_UI[u.status] || cap(u.status),
     "joined": (u.createdAt ? new Date(u.createdAt) : new Date()).toISOString().slice(0, 10),
-    "phone": u.phone || "", "photo": u.photo || "", "wallet": u.income || 0, "currency": u.currency || "PKR"
+    "phone": u.phone || "", "invited": Boolean(u.exhibitorInvitedAt), "photo": u.photo || "", "wallet": u.income || 0, "currency": u.currency || "PKR"
   }, extra || {});
 }
 
@@ -166,6 +166,39 @@ router.get("/users/:id", async (req, res) => {
       "company": company ? { "name": company.companyname, "country": company.country, "city": company.city, "category": company.category, "website": company.website, "status": cap(company.status) } : null
     })
   });
+});
+
+// Attendee ko exhibitor banne ki email invite. Role tabhi badalta hai jab wo details bhare.
+router.post("/users/:id/invite-exhibitor", async (req, res) => {
+  if (!h.isId(req.params.id)) return res.status(400).json({ "message": "Invalid id" });
+  var db = await h.ConnectToDb();
+  var user = await db.collection("users").findOne({ "_id": new h.ObjectId(req.params.id) });
+  if (!user) return res.status(404).json({ "message": "User not found." });
+  if (user.role !== "attendee") return res.status(400).json({ "message": "Only an attendee can be invited." });
+  if (user.status !== "confirmed") return res.status(400).json({ "message": "Approve this account first." });
+  if (await db.collection("exhibitors").findOne({ "userid": user._id, "status": "pending" })) {
+    return res.status(409).json({ "message": "A request is already pending. Accept it in Exhibitor Requests." });
+  }
+  if (String(process.env.SKIP_EMAIL).toLowerCase() === "true") return res.status(400).json({ "message": "Email is off. Set SKIP_EMAIL=false on the backend." });
+  var site = String(process.env.FRONTEND_URL || "").replace(/\/$/, "");
+  if (!site) return res.status(500).json({ "message": "FRONTEND_URL is not set on the backend." });
+
+  var link = site + "/get-started?role=exhibitor&invite=1";
+  var html = "<p>Hello " + esc(user.name) + ",</p>" +
+    "<p>The organizer has invited you to become an exhibitor on EventSphere. Please tell us about your company.</p>" +
+    '<p><a href="' + link + '" style="display:inline-block;padding:12px 22px;background:#D4AF37;color:#111;text-decoration:none;border-radius:8px">Complete company details</a></p>' +
+    "<p>This invitation is valid for 14 days. If you are not interested, simply ignore this email.</p>";
+
+  var failed = await new Promise(function (done) {
+    try { sendemail(user.email, "Invitation to become an exhibitor", html, function (err) { done(err); }); }
+    catch (err) { done(err); }
+  });
+  if (failed) {
+    console.log(failed.message);
+    return res.status(502).json({ "message": "Email could not be sent. Check the email settings." });
+  }
+  await db.collection("users").updateOne({ "_id": user._id }, { "$set": { "exhibitorInvitedAt": new Date() } });
+  res.json({ "ok": true });
 });
 
 router.put("/users/:id", async (req, res) => {
