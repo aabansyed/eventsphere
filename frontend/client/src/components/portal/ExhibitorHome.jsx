@@ -1,11 +1,9 @@
 import { chatKey, chatTime } from '../../utils/chat';
-import { useMemo } from 'react';
 import { ArrowRight } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
 import { formatDate } from '../../config/exhibitions';
 import { useAppState } from '../../context/AppStateContext';
 import LedgerStrip from './LedgerStrip';
-import LiveTicker from './LiveTicker';
 import Masthead from './Masthead';
 import StandBuilder from './StandBuilder';
 
@@ -37,16 +35,6 @@ export default function ExhibitorHome({ name, onNavigate }) {
   const done = steps.filter((s) => s.done).length;
   const ready = Math.round((done / steps.length) * 100);
 
-  const pool = useMemo(
-    () => [
-      { tone: 'ok', title: 'Lead scanned', meta: `Visitor badge · ${zone}` },
-      { tone: 'info', title: 'Profile viewed', meta: 'Public exhibitor directory' },
-      { tone: 'ok', title: 'Brochure downloaded', meta: 'Company profile PDF' },
-      { tone: 'warn', title: 'Meeting requested', meta: 'Via organizer desk' },
-    ],
-    [zone]
-  );
-
   const fromOrganizer = [...(conversations[chatKey(user?.email)] || [])].reverse().find((m) => m.from === 'admin');
   const last = fromOrganizer
     ? { text: fromOrganizer.text, sender: fromOrganizer.sender, time: chatTime(fromOrganizer.at) }
@@ -77,7 +65,6 @@ export default function ExhibitorHome({ name, onNavigate }) {
           <StandBuilder boothId={boothId} items={steps} onNavigate={onNavigate} />
         </div>
         <div className="xl:col-span-4 portal-col">
-          <LiveTicker pool={pool} title="At your booth" eyebrow="Visitor activity" every={4200} />
           <section className="portal-card inbox-card">
             <div className="portal-label">My exhibitions</div>
             {myExhibitions.length === 0 ? (
