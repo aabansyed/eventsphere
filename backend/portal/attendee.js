@@ -1,19 +1,13 @@
 // ATTENDEE routes: events ke liye register / cancel, aur "Become an exhibitor" request
 var express = require("express");
-var fs = require("fs");
 var multer = require("multer");
 var h = require("./helpers");
 var sendemail = require("../service/emailservice.js");
 var router = express.Router();
 
-if (!fs.existsSync("uploads")) fs.mkdirSync("uploads");
-
 var upload = multer({
-  "storage": multer.diskStorage({
-    "destination": function (req, file, cb) { cb(null, "uploads/"); },
-    "filename": function (req, file, cb) { cb(null, Date.now() + "-" + file.originalname.replace(/[^A-Za-z0-9._-]/g, "_")); }
-  }),
-  "limits": { "fileSize": 5 * 1024 * 1024 },
+  "storage": require("../storage").storage,
+  "limits": { "fileSize": 4 * 1024 * 1024 },
   "fileFilter": function (req, file, cb) {
     var ok = (file.fieldname === "logo" && file.mimetype.startsWith("image/")) ||
              (file.fieldname === "document" && ["application/pdf", "image/jpeg", "image/png"].indexOf(file.mimetype) !== -1);

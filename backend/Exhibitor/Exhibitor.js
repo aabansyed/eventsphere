@@ -16,18 +16,7 @@ var mongoserver = new MongoClient(process.env.MONGO_URL);
 var db = mongoserver.db("Eproject");
 
 // 3. upload setup (once)
-if (!fs.existsSync("uploads")) {
-  fs.mkdirSync("uploads");
-}
-
-var storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, "uploads/");
-  },
-  filename: function (req, file, cb) {
-    cb(null, Date.now() + "-" + file.originalname);
-  }
-});
+var { storage } = require("../storage");
 
 var fileFilter = function (req, file, cb) {
   if ((file.fieldname == "image" || file.fieldname == "logo") && file.mimetype.startsWith("image/")) {
@@ -41,7 +30,7 @@ var fileFilter = function (req, file, cb) {
   }
 };
 
-var upload = multer({ storage: storage, fileFilter: fileFilter });
+var upload = multer({ storage: storage, fileFilter: fileFilter, limits: { fileSize: 4 * 1024 * 1024 } });
 var uploadImage = upload.single("image");
 var uploadFields = upload.fields([
   { name: "logo", maxCount: 1 },
