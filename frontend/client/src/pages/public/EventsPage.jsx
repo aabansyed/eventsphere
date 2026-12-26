@@ -72,6 +72,16 @@ export default function EventsPage() {
     });
   }, [sessions, search, sessionFilter, bookmarkedSessionIds, tab]);
 
+  // Bookmarked tab: sirf saved expos aur sessions
+  const savedExpos = filteredExpos.filter((e) => bookmarkedExpoIds.includes(e.id));
+  const savedSessions = filteredSessions.filter((s) => bookmarkedSessionIds.includes(s.id));
+  const visibleExpos = tab === 'bookmarked' ? savedExpos : filteredExpos;
+  const visibleSessions = tab === 'bookmarked' ? savedSessions : filteredSessions;
+  const bookmarkCount =
+    expos.filter((e) => bookmarkedExpoIds.includes(e.id)).length +
+    sessions.filter((s) => bookmarkedSessionIds.includes(s.id)).length;
+  const nothingSaved = tab === 'bookmarked' && !savedExpos.length && !savedSessions.length;
+
   return (
     <PublicLayout>
       <PageHero
@@ -128,6 +138,7 @@ export default function EventsPage() {
               { id: 'all', label: 'All', count: expos.length + sessions.length },
               { id: 'expos', label: 'Expos', count: expos.length },
               { id: 'schedule', label: 'Schedule & Workshops', count: sessions.length },
+              { id: 'bookmarked', label: 'Bookmarked', count: bookmarkCount },
             ]}
           />
           <div className="pb-4">
@@ -143,9 +154,9 @@ export default function EventsPage() {
         </div>
 
         {/* EXPOS (All + Expos tab) */}
-        {(tab === 'all' || tab === 'expos') && (
+        {(tab === 'all' || tab === 'expos' || savedExpos.length > 0 && tab === 'bookmarked') && (
           <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2">
-            {filteredExpos.map((expo, idx) => {
+            {visibleExpos.map((expo, idx) => {
               const isSaved = bookmarkedExpoIds.includes(expo.id);
               const seatsLeft = getSeatsLeft(expo);
               return (
@@ -221,7 +232,7 @@ export default function EventsPage() {
                 </Reveal>
               );
             })}
-            {filteredExpos.length === 0 && (
+            {tab !== 'bookmarked' && filteredExpos.length === 0 && (
               <p className={`col-span-full py-16 text-center text-sm ${theme.textMutedClass}`}>
                 No expos match your search.
               </p>
@@ -230,14 +241,14 @@ export default function EventsPage() {
         )}
 
         {/* SCHEDULE & WORKSHOPS (All + Schedule tab) */}
-        {(tab === 'all' || tab === 'schedule') && (
+        {(tab === 'all' || tab === 'schedule' || savedSessions.length > 0 && tab === 'bookmarked') && (
           <div className={tab === 'all' ? 'mt-20' : 'mt-6'}>
             {tab === 'all' && (
               <div className="border-b border-white/10 pb-6">
                 <GsapHeading text="Schedule & Workshops" className="text-4xl text-white" />
               </div>
             )}
-            {filteredSessions.map((ses, sIdx) => {
+            {visibleSessions.map((ses, sIdx) => {
               const isBookmarked = bookmarkedSessionIds.includes(ses.id);
               const isReg = registeredSessionIds.includes(ses.id);
               const expo = expos.find((e) => e.id === ses.expoId);
@@ -287,10 +298,16 @@ export default function EventsPage() {
                 </Reveal>
               );
             })}
-            {filteredSessions.length === 0 && (
+            {tab !== 'bookmarked' && filteredSessions.length === 0 && (
               <p className={`py-16 text-center text-sm ${theme.textMutedClass}`}>No sessions match your filters.</p>
             )}
           </div>
+        )}
+
+        {nothingSaved && (
+          <p className={`py-16 text-center text-sm ${theme.textMutedClass}`}>
+            {search ? 'No bookmarks match your search.' : 'Nothing bookmarked yet. Tap the bookmark icon on an expo or session.'}
+          </p>
         )}
       </div>
     </PublicLayout>
