@@ -20,10 +20,12 @@ import ExhibitorRequestsPanel from '../../components/admin/ExhibitorRequestsPane
 import ExhibitorsTable from '../../components/admin/ExhibitorsTable';
 import AdminProfilePanel from '../../components/admin/AdminProfilePanel';
 import StatusBadge from '../../components/common/StatusBadge';
+import PerformanceAreaChart from '../../components/dashboard/PerformanceAreaChart';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import AdminHome from '../../components/portal/AdminHome';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
+import { ANALYTICS_DATA } from '../../data/mockData';
 
 const ADMIN_NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -111,6 +113,27 @@ export default function AdminDashboard() {
               ))}
             </div>
           )}
+
+          {/* Insights: Analytics */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-7">
+              <PerformanceAreaChart title="Attendee Engagement Trend" />
+            </div>
+            <div className={`lg:col-span-5 rounded-2xl border p-6 space-y-4 ${theme.cardClass}`}>
+              <h2 className="text-lg font-bold text-white">Booth Traffic by Zone</h2>
+              {ANALYTICS_DATA.boothTrafficByZone.map((z) => (
+                <div key={z.zone} className="space-y-1.5 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-white font-medium">{z.zone}</span>
+                    <span className={theme.accentTextClass}>{z.visitors.toLocaleString()}</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                    <div className="h-full rounded-full" style={{ width: `${z.pct}%`, backgroundColor: theme.chartPrimaryHex }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
 
           {/* Insights: Reports */}
           <div className={`rounded-2xl border p-6 space-y-4 ${theme.cardClass}`}>

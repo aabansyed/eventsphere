@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { INITIAL_SESSIONS, INITIAL_SUPPORT_TICKETS } from '../data/mockData';
 import { MAX_SEATS, MIN_EXHIBITION_SEATS } from '../config/seats';
 import { TIME_SLOTS } from '../config/exhibitions';
 import { LIMITS, clean, countWords, validateEmail, validateName, validateNewPassword, validatePhone, validateText } from '../utils/validation';
@@ -44,6 +45,17 @@ const BLANK_EXHIBITOR_PROFILE = {
 };
 
 // Neighbour exhibitors ke saath chat abhi demo hai (organizer wali chat asli hai)
+const NEIGHBOUR_MESSAGES = [
+  {
+    id: 'msg-2',
+    channel: 'Neighbor: Aurelia MedSystems (A4)',
+    sender: 'Dr. Clara Rossi',
+    text: 'Looking forward to coordinating our shared aisle demo hours during Day 1.',
+    time: 'Yesterday',
+    fromMe: false,
+  },
+];
+
 const norm = (email) => String(email || '').trim().toLowerCase();
 
 function readJson(key, fallback) {
@@ -111,9 +123,9 @@ export function AppStateProvider({ children }) {
   const [overview, setOverview] = useState(null);
 
   // ---- Local / demo ----
-  const [sessions, setSessions] = useState([]);
-  const [tickets, setSupportTickets] = useState([]);
-  const [messages, setMessages] = useState([]);
+  const [sessions, setSessions] = useState(INITIAL_SESSIONS);
+  const [tickets, setSupportTickets] = useState(INITIAL_SUPPORT_TICKETS);
+  const [messages, setMessages] = useState(NEIGHBOUR_MESSAGES);
   const [localNotifications, setLocalNotifications] = useState([]);
   const [serverNotifications, setServerNotifications] = useState([]);
   const [bookmarkedExpoIds, setBookmarkedExpoIds] = useState(() => readJson(EXPO_BOOKMARKS_KEY, []));
