@@ -1,10 +1,9 @@
-import { useGSAP } from '@gsap/react';
 import { ArrowRight } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SPLINE_SCENES } from '../../config/spline';
 import { useTheme } from '../../context/ThemeContext';
-import { canUseWebGL, isLowPower, prefersReducedMotion, ScrollTrigger } from '../../lib/gsap';
+import { canUseWebGL, isLowPower, prefersReducedMotion, gsap } from '../../lib/gsap';
 import Aurora from '../motion/Aurora';
 import GsapHeading from '../motion/GsapHeading';
 import Magnetic from '../motion/Magnetic';
@@ -51,23 +50,22 @@ export default function HomeShowcase3D() {
     setOk(!prefersReducedMotion() && canUseWebGL());
   }, []);
 
-  // GSAP ScrollTrigger: poore section ka scroll 0..1 progress banta hai, 3D scene usi se chalta hai
-  useGSAP(
-    () => {
-      ScrollTrigger.create({
-        trigger: section.current,
-        start: 'top top',
-        end: 'bottom bottom',
-        scrub: true,
-        onUpdate: (self) => {
-          progress.current = self.progress;
-          if (bar.current) bar.current.style.transform = `scaleY(${self.progress})`;
-          setStep(Math.min(STEPS.length - 1, Math.floor(self.progress * STEPS.length)));
-        },
-      });
-    },
-    { scope: section },
-  );
+  // Har frame section ki asli position naapte hain: upar ka content der se load ho to bhi sahi chale
+  useEffect(() => {
+    let last = -1;
+    const tick = () => {
+      if (!section.current) return;
+      const box = section.current.getBoundingClientRect();
+      const value = Math.min(1, Math.max(0, -box.top / Math.max(1, box.height - window.innerHeight)));
+      if (value === last) return;
+      last = value;
+      progress.current = value;
+      if (bar.current) bar.current.style.transform = `scaleY(${value})`;
+      setStep(Math.min(STEPS.length - 1, Math.floor(value * STEPS.length)));
+    };
+    gsap.ticker.add(tick);
+    return () => gsap.ticker.remove(tick);
+  }, []);
 
   const low = typeof window !== 'undefined' && isLowPower();
 

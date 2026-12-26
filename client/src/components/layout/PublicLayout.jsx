@@ -6,6 +6,7 @@ import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import EventSphereLogo from '../common/EventSphereLogo';
 import BookmarksMenu from './BookmarksMenu';
+import ScrollFx from '../motion/ScrollFx';
 import Footer from './Footer';
 import NotificationCenter from './NotificationCenter';
 import ProfileMenu from './ProfileMenu';
@@ -248,7 +249,8 @@ export default function PublicLayout({ children, overlayHeader = false, hideFoot
         transition={{ duration: 0.5, ease: 'easeOut' }}
         className="flex-1"
       >
-        {children}
+<div data-fx>{children}</div>
+<ScrollFx />
       </motion.main>
 
       {!hideFooter && <Footer />}

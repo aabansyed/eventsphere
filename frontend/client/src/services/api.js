@@ -223,7 +223,7 @@ export const contactApi = {
   submit: async (payload) => {
     try {
       const res = await publicApi.contact(payload);
-      return { ok: true, ticketId: res.ticketId, emailSent: false };
+      return { ok: true, ticketId: res.ticketId, emailSent: Boolean(res.emailSent) };
     } catch (e) {
       return { ok: false, error: e.message };
     }

@@ -2,10 +2,12 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowRight, Calendar, Globe, Play, Users } from 'lucide-react';
 import { lazy, Suspense, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import HomeMotion from '../../components/home/HomeMotion';
 import MatteBackdrop from '../../components/hero/MatteBackdrop';
 import HomeAbout from '../../components/home/HomeAbout';
 import HomeBigType from '../../components/home/HomeBigType';
 import HomeCTA from '../../components/home/HomeCTA';
+import SlideMe from '../../components/home/SlideMe';
 import HomeEvents from '../../components/home/HomeEvents';
 import HomeExhibitors from '../../components/home/HomeExhibitors';
 import HomeFeatures from '../../components/home/HomeFeatures';
@@ -195,11 +197,13 @@ export default function HomePage() {
       <HomeBigType />
       <HomeVenue />
       <HomeEvents />
+      <HomeMotion />
       <HomeExhibitors />
       <HomeFeatures />
       <HomeShowcase3D />
       <HomeAbout />
       <HomeCTA />
+      <SlideMe />
     </PublicLayout>
   );
 }
