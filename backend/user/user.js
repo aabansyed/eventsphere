@@ -129,6 +129,11 @@ router.get("/confirm", async (req, res) => {
         );
 
         if (result.matchedCount === 1) {
+                    sendemail(data.email, "Welcome to EventSphere",
+            "<p>Thank you for registering with EventSphere.</p><p>Your account is confirmed, you can sign in now.</p>",
+            (mailError) => {
+              if (mailError) console.log("Welcome email error:", mailError.message);
+            });
           res.json({ "success": true, "message": "Your email is confirmed. You can go back to the other tab." });
         } else {
           var user = await db.collection("users").findOne({ "email": data.email });

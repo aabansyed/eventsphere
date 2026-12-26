@@ -88,6 +88,27 @@ function fileUrl(p) {
   return "/uploads/" + String(p).replace(/\\/g, "/").split("/").pop();
 }
 
+var COVERS = [
+  "/images/expo-summit-hall.jpg",
+  "/images/expo-keynote-arena.jpg",
+  "/images/expo-convention-ext.jpg",
+  "/images/expo-global-skyline.jpg",
+  "/images/hero-auditorium.jpg"
+];
+
+// apni image ho to wo, warna poster, warna exhibition ki id ke hisaab se alag cover
+var COVERS = [
+  "/images/expo-summit-hall.jpg",
+  "/images/expo-convention-ext.jpg",
+  "/images/expo-keynote-arena.jpg",
+  "/images/expo-global-skyline.jpg"
+];
+
+// apni alag image ho to wo, warna in 4 mein se ek (har card ki id ke hisaab se)
+function coverImage(e) {
+  if (e.image && e.image !== DEFAULT_IMAGE) return e.image;
+  return COVERS[parseInt(String(e._id).slice(-4), 16) % COVERS.length] || DEFAULT_IMAGE;
+}
 // Mongo expo document -> frontend ke "expo" ki shape
 function mapExpo(e, exhibitorName, owner) {
   var total = Number(e.totalSeats) || DEFAULT_SEATS;
@@ -106,7 +127,7 @@ function mapExpo(e, exhibitorName, owner) {
     "timeSlot": e.timeSlot || "",
     "venue": e.venue || "",
     "city": e.city || "",
-    "image": e.image || DEFAULT_IMAGE,
+"image": coverImage(e),
     "poster": e.poster || "",
     "seatsTotal": total,
     "seatsBooked": Math.max(0, total - left),
@@ -203,42 +224,11 @@ function ticketNo(id) {
   return "ES-" + String(id).slice(-8).toUpperCase();
 }
 
-var PDFDocument = require("pdfkit");
+// Ticket PDF ka design service/ticketpdf.js mein hai (poori app ke liye ek hi)
+var buildTicketPdf = require("../service/ticketpdf.js").buildTicketPdf;
 
-// Ticket PDF (A5): attendee ke naam, event, booth, date/slot aur ticket number ke saath
 function ticketPdf(data) {
-  return new Promise(function (resolve, reject) {
-    var expo = data.expo, user = data.user, reg = data.registration;
-    var doc = new PDFDocument({ "size": "A5", "margin": 40 });
-    var chunks = [];
-    doc.on("data", function (c) { chunks.push(c); });
-    doc.on("end", function () { resolve(Buffer.concat(chunks)); });
-    doc.on("error", reject);
-
-    doc.font("Helvetica-Bold").fontSize(22).text("EVENTSPHERE", { "align": "center" });
-    doc.font("Helvetica").fontSize(11).fillColor("#666").text("Exhibition ticket", { "align": "center" });
-    doc.moveDown(1.2).fillColor("#000").font("Helvetica-Bold").fontSize(16).text(expo.title, { "align": "center" });
-    doc.moveDown(1).font("Helvetica").fontSize(11);
-
-    var paid = expo.expoType === "paid" && Number(expo.amount) > 0;
-    var rows = [
-      ["Ticket No", ticketNo(reg._id)],
-      ["Attendee", user.name || user.email],
-      ["Email", user.email],
-      ["Venue", expo.venue || "-"],
-      ["Booth", expo.boothId || expo.boothNumber || "-"],
-      ["Date", expo.slotDate ? formatDate(expo.slotDate + "T00:00:00") : formatDate(expo.startDate)],
-      ["Time", expo.timeSlot || (expo.endDate ? formatDate(expo.startDate) + " - " + formatDate(expo.endDate) : "-")],
-      ["Price", paid ? (expo.currency || "USD") + " " + expo.amount : "Free"],
-      ["Status", String(reg.status || "approved").toUpperCase()]
-    ];
-    rows.forEach(function (r) {
-      doc.font("Helvetica-Bold").text(r[0] + ": ", { "continued": true }).font("Helvetica").text(String(r[1]));
-      doc.moveDown(0.25);
-    });
-    doc.moveDown(1).fontSize(9).fillColor("#666").text("Please show this ticket (printed or on your phone) at the entrance.", { "align": "center" });
-    doc.end();
-  });
+  return buildTicketPdf({ "id": data.registration._id, "expo": data.expo, "user": data.user, "registration": data.registration });
 }
 
 function isId(v) {

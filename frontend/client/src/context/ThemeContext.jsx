@@ -1,3 +1,5 @@
+import { flushSync } from 'react-dom';
+import './theme-transition.css';
 import { createContext, useContext, useEffect, useState } from 'react';
 import '../styles/matte.css';
 
@@ -113,8 +115,33 @@ export function ThemeProvider({ children }) {
     document.body.style.color = cfg.textMainHex;
   }, [themeId]);
 
-  const toggleTheme = () => {
-    setThemeId((prev) => (prev === 'midnightLuxe' ? 'noirModern' : 'midnightLuxe'));
+  // naya theme toggle button se gol lehar ki tarah phailta hai
+  const toggleTheme = (event) => {
+    const next = themeId === 'midnightLuxe' ? 'noirModern' : 'midnightLuxe';
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // purana browser: seedha badal do
+    if (!document.startViewTransition || still) {
+      setThemeId(next);
+      return;
+    }
+
+    const box = event?.currentTarget?.getBoundingClientRect();
+    const x = box ? box.left + box.width / 2 : window.innerWidth;
+    const y = box ? box.top + box.height / 2 : 0;
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
+    const html = document.documentElement;
+    html.classList.add('theme-switching');
+    const transition = document.startViewTransition(() => flushSync(() => setThemeId(next)));
+    transition.ready
+      .then(() => {
+        html.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+          { duration: 700, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', pseudoElement: '::view-transition-new(root)' },
+        );
+      })
+      .catch(() => {});
+    transition.finished.finally(() => html.classList.remove('theme-switching'));
   };
 
   return (

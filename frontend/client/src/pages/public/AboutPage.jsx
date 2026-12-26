@@ -13,14 +13,16 @@ import ScrollWords from '../../components/motion/ScrollWords';
 import StaggerOnView from '../../components/motion/StaggerOnView';
 import PageCTA from '../../components/page/PageCTA';
 import PageHero from '../../components/page/PageHero';
+import ShowSlider from '../../components/home/ShowSlider';
+import AboutGallery from '../../components/page/AboutGallery';
+import AboutExtras from '../../components/page/AboutExtras';
 import { HOME_IMAGES } from '../../config/homeImages';
 import { useTheme } from '../../context/ThemeContext';
 
 const STATS = [
-  { value: '50+', title: 'Countries', desc: 'Cross-border trade exhibitions across the Americas, EMEA and APAC.' },
-  { value: '500+', title: 'Expos hosted', desc: 'Convention halls managed with interactive floor blueprints.' },
-  { value: '250K+', title: 'Verified delegates', desc: 'Enterprise buyers, speakers and technical attendees.' },
-  { value: '99.9%', title: 'Platform uptime', desc: 'Built for high-concurrency badge, booth and schedule workflows.' },
+  { value: '3', title: 'Account types', desc: 'Attendees, exhibitors and organizers each get their own space.' },
+  { value: '4', title: 'Simple steps', desc: 'Plan, apply, run and measure an expo in one place.' },
+  { value: '24h', title: 'Reply time', desc: 'Our team answers Contact page messages within a day.' },
 ];
 
 const STEPS = [
@@ -69,9 +71,9 @@ export default function AboutPage() {
           </Suspense>
         }
         meta={[
-          { value: '50+', label: 'Countries' },
-          { value: '500+', label: 'Expos hosted' },
-          { value: '250K+', label: 'Delegates' },
+          { value: '3', label: 'Account types' },
+          { value: 'PDF', label: 'Tickets with QR' },
+          { value: '24h', label: 'Reply time' },
         ]}
       >
         <div className="flex flex-wrap gap-3">
@@ -82,6 +84,8 @@ export default function AboutPage() {
           </Magnetic>
         </div>
       </PageHero>
+
+      <ShowSlider />
 
       {/* Statement */}
       <section className="px-6 py-28 lg:px-12">
@@ -104,7 +108,7 @@ export default function AboutPage() {
           <div>
             <Reveal>
               <span className={`text-[11px] font-semibold uppercase tracking-[0.24em] ${theme.accentTextClass}`}>
-                By the numbers
+                At a glance
               </span>
             </Reveal>
             <div className="mt-6">
@@ -183,6 +187,10 @@ export default function AboutPage() {
           ))}
         </StaggerOnView>
       </section>
+
+      <AboutGallery />
+
+      <AboutExtras />
 
       <PageCTA />
     </PublicLayout>

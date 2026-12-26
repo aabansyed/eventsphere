@@ -1,0 +1,13 @@
+/* browser ka default fade band: sirf hamara gol reveal chalega */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* badalte waqt baqi color transitions ruk jayein, warna rang adhoore dikhte hain */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
