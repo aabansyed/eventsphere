@@ -18,10 +18,13 @@ var portalAdmin = require("./portal/admin");
 var portalNotifications = require("./portal/notifications");
 var { startSweeper, sweepCompleted } = require("./portal/helpers");
 var { serveUpload } = require("./storage");
+var { globalLimiter, uploadsLimiter, apiLimiter, writeLimiter, applyRouteLimits } = require("./middleware/rateLimit");
 
 var server = express();
 server.set("trust proxy", 1);
 
+// cors sab se pehle, taake 429 wala jawab bhi frontend parh sake
+server.use(cors({ "origin": process.env.FRONTEND_URL ? [process.env.FRONTEND_URL, "http://localhost:5173"] : true }));
 // Vercel par timer ki jagah: request aane par minute mein ek baar sweep
 if (process.env.VERCEL) {
   var lastSweep = 0;
@@ -35,11 +38,14 @@ if (process.env.VERCEL) {
 }
 
 server.use(express.json({ "limit": "6mb" })); // posters aur profile photos data-URL hoti hain
-server.use(cors({ "origin": process.env.FRONTEND_URL ? [process.env.FRONTEND_URL, "http://localhost:5173"] : true }));
+
+// login, register, OTP, email, AI waghera ki alag sakht limits
+applyRouteLimits(server);
+// har user (ya IP) ki normal aur write (POST/PUT/DELETE) limit
+server.use(["/portal", "/admin", "/user", "/exhibitor", "/chatbot"], apiLimiter, writeLimiter);
 
 // makes uploaded logos and documents available in the browser
-server.get("/uploads/:name", serveUpload);
-
+server.get("/uploads/:name", uploadsLimiter, serveUpload);
 // test route to check the server is running
 server.get("/", (req, res) => {
   res.json({ "message": "Server is running" });

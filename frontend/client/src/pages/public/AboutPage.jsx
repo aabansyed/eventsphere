@@ -21,15 +21,15 @@ import { useTheme } from '../../context/ThemeContext';
 
 const STATS = [
   { value: '3', title: 'Account types', desc: 'Attendees, exhibitors and organizers each get their own space.' },
-  { value: '4', title: 'Simple steps', desc: 'Plan, apply, run and measure an expo in one place.' },
+    { value: '4', title: 'Simple steps', desc: 'Join, create, approve and attend, all in one place.' },
   { value: '24h', title: 'Reply time', desc: 'Our team answers Contact page messages within a day.' },
 ];
 
 const STEPS = [
-  { title: 'Plan', desc: 'Organizers create the expo, the venue and the floor plan, then open applications.' },
-  { title: 'Apply', desc: 'Exhibitors submit their profile and documents and pick a booth on the live map.' },
-  { title: 'Run', desc: 'Badges, multi-track schedules and booth status work together on show days.' },
-  { title: 'Measure', desc: 'Booth traffic, session fill rates and engagement roll into one clear report.' },
+  { title: 'Join', desc: 'Create an account. To exhibit, send an exhibitor request and wait for admin approval.' },
+  { title: 'Create', desc: 'Approved exhibitors create an exhibition and choose a booth, date and time slot.' },
+  { title: 'Approve', desc: 'The admin reviews each exhibition. Once approved, it goes live for visitors.' },
+  { title: 'Attend', desc: 'Attendees register and get a PDF ticket to download or receive by email.' },
 ];
 
 const AUDIENCES = [

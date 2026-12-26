@@ -207,6 +207,8 @@ router.post("/login", async (req, res) => {
         { expiresIn: "1h" }
       );
 
+          res.locals.loginOk = true; // sahi login rate limit mein nahi ginta
+
       var welcome = "Welcome admin";
       if (user.role === "attendee") {
         welcome = "Welcome to the exhibition attendee";

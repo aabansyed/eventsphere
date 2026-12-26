@@ -90,7 +90,6 @@ router.get("/booths/slots", async (req, res) => {
 });
 
 // POST /portal/contact -> Contact page ka form (admin ke "Contact Leads" mein dikhta hai)
-var contactHits = {};
 var NAME_REGEX = /^\p{L}[\p{L}\p{M} .'-]{1,59}$/u;
 
 // true sirf tab jab email sach mein chali gayi ho
@@ -116,11 +115,7 @@ router.post("/contact", async (req, res) => {
   var b = req.body || {};
   // hidden "company" field sirf bots bharte hain
   if (b.company) return res.json({ "ok": true, "ticketId": "TKT-00000" });
-  var ip = req.ip || "unknown";
-  var now = Date.now();
-  contactHits[ip] = (contactHits[ip] || []).filter((t) => now - t < 600000);
-  if (contactHits[ip].length >= 5) return res.status(429).json({ "message": "Too many messages. Please try again later." });
-  contactHits[ip].push(now);
+ 
   var name = String(b.name || "").trim();
   var email = String(b.email || "").trim().toLowerCase();
   var subject = String(b.subject || "").trim();
@@ -201,13 +196,7 @@ async function roccoData(db) {
 
 // POST /portal/rocco  { message, history? } -> { answer, sources }   (website ka assistant "Rocco", Gemini)
 // Bina login ke chalta hai, is liye IP ke hisaab se rate limit hai (1 minute mein 15 sawal).
-var roccoHits = {};
 router.post("/rocco", async (req, res) => {
-  var ip = req.ip || "unknown";
-  var now = Date.now();
-  roccoHits[ip] = (roccoHits[ip] || []).filter(function (t) { return now - t < 60000; });
-  if (roccoHits[ip].length >= 15) return res.status(429).json({ "message": "Too many questions. Please wait a minute." });
-  roccoHits[ip].push(now);
 
   var message = String((req.body || {}).message || "").trim();
   if (!message) return res.status(400).json({ "message": "Please enter a message." });
