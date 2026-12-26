@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useAppState } from '../../context/AppStateContext';
 import { useTheme } from '../../context/ThemeContext';
 import {
@@ -144,7 +145,7 @@ export default function RegisterExhibitionModal({ open, onClose }) {
   const labelCls = 'block text-xs font-medium text-zinc-300 mb-1.5';
   const inputCls = `w-full px-4 py-2.5 rounded-xl text-sm border ${theme.inputClass} disabled:opacity-50 disabled:cursor-not-allowed`;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[80] flex items-start sm:items-center justify-center overflow-y-auto bg-black/70 backdrop-blur-sm p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
@@ -347,6 +348,7 @@ export default function RegisterExhibitionModal({ open, onClose }) {
           </button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body
   );
 }
