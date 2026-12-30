@@ -35,6 +35,8 @@ const PAGE_TITLES = {
   '/contact': 'Contact — EventSphere',
   '/tour': 'Virtual Venue Tour — EventSphere',
   '/signin': 'Sign In — EventSphere',
+  '/forgot-password': 'Forgot Password — EventSphere',
+  '/tickets': 'My Tickets — EventSphere',
   '/get-started': 'Get Started — EventSphere',
   '/register': 'Register — EventSphere',
   '/dashboard/exhibitor': 'Exhibitor Hub — EventSphere',
