@@ -6,31 +6,62 @@ var h = require("./helpers");
 var router = express.Router();
 var EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Poster data-URL bohot bhari hoti hai, is liye list mein sirf us ka link jata hai
+function posterUrl(req, id) {
+  return req.protocol + "://" + req.get("host") + "/portal/expos/" + id + "/poster";
+}
+
+async function toPublicExpo(req, db, e) {
+  var owner = e.createdBy && e.createdBy.userid
+    ? await db.collection("exhibitors").findOne({ "userid": e.createdBy.userid, "status": "approved" })
+    : null;
+  var ownerUser = owner ? await db.collection("users").findOne({ "_id": owner.userid }, { "projection": { "email": 1, "photo": 1 } }) : null;
+  var out = h.mapExpo(e, owner && owner.companyname, ownerUser);
+  out.poster = e.hasPoster ? posterUrl(req, out.id) : "";
+  return out;
+}
+
+// database se poster ki jagah sirf ye pata karo ke poster hai ya nahi
+function findExpos(db, match) {
+  return db.collection("expos").aggregate([
+    { "$match": match },
+    { "$sort": { "startDate": 1 } },
+    { "$addFields": { "hasPoster": { "$gt": ["$poster", ""] } } },
+    { "$project": { "poster": 0 } }
+  ]).toArray();
+}
+
 // GET /portal/expos  -> sirf approved exhibitions/events
 router.get("/expos", async (req, res) => {
   var db = await h.ConnectToDb();
-  var list = await db.collection("expos").find({ "status": "approved" }).sort({ "startDate": 1 }).toArray();
-  var out = [];
-  for (var e of list) {
-    var owner = e.createdBy && e.createdBy.userid
-      ? await db.collection("exhibitors").findOne({ "userid": e.createdBy.userid, "status": "approved" })
-      : null;
-    var ownerUser = owner ? await db.collection("users").findOne({ "_id": owner.userid }, { "projection": { "email": 1, "photo": 1 } }) : null;
-    out.push(h.mapExpo(e, owner && owner.companyname, ownerUser));
-  }
+  var list = await findExpos(db, { "status": "approved" });
+  // sab events ek saath, ek ek karke nahi
+  var out = await Promise.all(list.map((e) => toPublicExpo(req, db, e)));
   res.json({ "data": out });
+});
+
+router.get("/expos/:id/poster", async (req, res) => {
+  if (!h.isId(req.params.id)) return res.status(400).json({ "message": "Invalid expo id" });
+  var db = await h.ConnectToDb();
+  var e = await db.collection("expos").findOne(
+    { "_id": new h.ObjectId(req.params.id), "status": "approved" },
+    { "projection": { "poster": 1 } }
+  );
+  var poster = String((e && e.poster) || "");
+  var data = poster.match(/^data:(image\/(?:png|jpe?g|webp|gif));base64,(.+)$/);
+  if (!data && !/^https?:\/\//.test(poster)) return res.status(404).json({ "message": "Poster not found" });
+  res.set("Cache-Control", "public, max-age=3600, s-maxage=86400");
+  if (!data) return res.redirect(poster);
+  res.set("X-Content-Type-Options", "nosniff");
+  res.type(data[1]).send(Buffer.from(data[2], "base64"));
 });
 
 router.get("/expos/:id", async (req, res) => {
   if (!h.isId(req.params.id)) return res.status(400).json({ "message": "Invalid expo id" });
   var db = await h.ConnectToDb();
-  var e = await db.collection("expos").findOne({ "_id": new h.ObjectId(req.params.id) });
-  if (!e || e.status !== "approved") return res.status(404).json({ "message": "Event not found" });
-  var owner = e.createdBy && e.createdBy.userid
-    ? await db.collection("exhibitors").findOne({ "userid": e.createdBy.userid, "status": "approved" })
-    : null;
-  var ownerUser = owner ? await db.collection("users").findOne({ "_id": owner.userid }, { "projection": { "email": 1, "photo": 1 } }) : null;
-  res.json({ "data": h.mapExpo(e, owner && owner.companyname, ownerUser) });
+  var list = await findExpos(db, { "_id": new h.ObjectId(req.params.id), "status": "approved" });
+  if (!list.length) return res.status(404).json({ "message": "Event not found" });
+  res.json({ "data": await toPublicExpo(req, db, list[0]) });
 });
 
 // GET /portal/exhibitors -> approved exhibitor companies (public directory)
