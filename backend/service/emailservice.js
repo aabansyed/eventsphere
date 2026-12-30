@@ -1,3 +1,4 @@
+const { waitUntil } = require("@vercel/functions");
 const { getTransporter, mailUser } = require("../config/mailer");
 
 function sendemail(useremail, subject, message, callback, attachments) {
@@ -24,8 +25,15 @@ function sendemail(useremail, subject, message, callback, attachments) {
     mail.attachments = attachments;
   }
 
-  // callback receives the error if sending fails
-  transporter.sendMail(mail, callback);
+  // Vercel jawab bhejne ke baad function rok sakta hai, is liye email khatam hone tak use zinda rakho
+  waitUntil(new Promise((resolve) => {
+    // callback receives the error if sending fails
+    transporter.sendMail(mail, (err, info) => {
+      if (err) console.log("Email error:", err.message);
+      if (callback) callback(err, info);
+      resolve();
+    });
+  }));
 }
 
 module.exports = sendemail;
