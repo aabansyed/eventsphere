@@ -1,4 +1,5 @@
 const { getTransporter, mailUser } = require("../config/mailer");
+const emailTemplate = require("../service/emailtemplate");
 
 async function sendResetLink(toEmail, token) {
   try {
@@ -9,9 +10,10 @@ async function sendResetLink(toEmail, token) {
       from: mailUser(),
       to: toEmail,
       subject: "Reset Your Password",
-      html: `<p>Click the link below to reset your password:</p>
-             <a href="${link}">${link}</a>
-             <p>This link expires in 10 minutes.</p>`,
+      html: emailTemplate(
+        "Reset Your Password",
+        `<p>Press the button below to reset your password:</p><p><a href="${link}">Reset password</a></p><p>This link expires in 10 minutes.</p>`
+      ),
     });
   } catch (err) {
     console.error("Failed to send reset email:", err);

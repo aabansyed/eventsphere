@@ -4,6 +4,7 @@ var bcrypt = require("bcryptjs");
 var multer = require("multer");
 var sendemail = require("../service/emailservice.js");
 var { getTransporter, mailUser } = require("../config/mailer");
+var emailTemplate = require("../service/emailtemplate");
 var verifyToken = require("../middleware/auth");
 var { isAdmin } = require("../middleware/auth");
 var PDFDocument = require("pdfkit");
@@ -272,6 +273,7 @@ router.delete('/deleteusers/:id', async (req, res) => {
             createdAt: new Date(),
           });
 
+          const x = (v) => String(v || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
           var emailSent = await getTransporter()
             .sendMail({
               from: mailUser(),
@@ -287,6 +289,12 @@ If you believe this is a mistake, please reply to this email.
 
 Regards,
 Expo Management Team`,
+              html: emailTemplate(
+                `Your ${user.role} account has been deleted`,
+                `<p>Dear ${x(user.name)},</p><p>Your ${x(user.role)} account has been deleted by the admin.</p>` +
+                  `<p><b>Reason:</b> ${x(reason)}</p><p>If you believe this is a mistake, please reply to this email.</p>` +
+                  `<p>Regards,<br>Expo Management Team</p>`
+              ),
             })
             .then(() => true)
             .catch(() => false);
