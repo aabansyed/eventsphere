@@ -74,9 +74,9 @@ export default function HomeShowcase3D() {
       <div className="sticky top-0 flex h-screen items-center overflow-hidden">
         <Aurora />
 
-        <div className="relative z-10 mx-auto grid w-full max-w-[1380px] items-center gap-8 px-6 lg:grid-cols-[0.9fr_1.1fr] lg:px-12">
+        <div className="relative z-10 mx-auto grid w-full max-w-[1380px] items-center gap-4 px-6 lg:gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:px-12">
           {/* Left: text + steps */}
-          <div className="space-y-8">
+          <div className="space-y-4 lg:space-y-8">
             <div>
               <span className={`text-xs font-semibold uppercase tracking-[0.2em] ${theme.accentTextClass}`}>Floor plan in 3D</span>
               <GsapHeading
@@ -96,7 +96,7 @@ export default function HomeShowcase3D() {
                 <div
                   key={s.title}
                   className={`rounded-2xl border p-4 transition-all duration-500 ${
-                    i === step ? `${theme.cardClass} translate-x-1 opacity-100` : 'border-transparent opacity-40'
+                    i === step ? `${theme.cardClass} translate-x-1 opacity-100` : 'hidden border-transparent opacity-40 lg:block'
                   }`}
                 >
                   <div className={`text-xs font-semibold ${theme.accentTextClass}`}>0{i + 1}</div>
@@ -128,7 +128,7 @@ export default function HomeShowcase3D() {
           {/* Right: 3D stage */}
           <div
             ref={stage}
-            className="relative h-[46vh] min-h-[320px] lg:h-[74vh] [mask-image:radial-gradient(closest-side,black_70%,transparent)]"
+            className="relative h-[40vh] min-h-[260px] lg:h-[74vh] lg:min-h-[320px] [@media(pointer:fine)]:[mask-image:radial-gradient(closest-side,black_70%,transparent)]"
           >
             {SPLINE_SCENES.showcase && ok ? (
               <SplineScene scene={SPLINE_SCENES.showcase} fallback={<FlatFallback palette={palette} />} />
