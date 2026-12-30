@@ -288,7 +288,7 @@ function Booths({ progress, palette, lifted }) {
 }
 
 /** 3D expo floor: scroll `progress` (0 se 1) se booths uthte hain aur camera ghoomta hai. Matte clay look. */
-export default function BoothScene({ progress, themeId, frameloop = 'always', low = false }) {
+export default function BoothScene({ progress, themeId, frameloop = 'always', low = false, onLost }) {
   const palette = PALETTES_3D[themeId] || PALETTES_3D.midnightLuxe;
   const lifted = useRef(new Set());
   return (
@@ -297,7 +297,16 @@ export default function BoothScene({ progress, themeId, frameloop = 'always', lo
       frameloop={frameloop}
       dpr={low ? 1 : [1, 1.6]}
       camera={{ position: CAMS[0].toArray(), fov: 38 }}
-      gl={{ antialias: !low, alpha: true, powerPreference: 'high-performance' }}
+      gl={{ antialias: !low, alpha: true, powerPreference: low ? 'default' : 'high-performance' }}
+      onCreated={({ gl }) => {
+        const el = gl.domElement;
+        el.addEventListener('webglcontextlost', () => {
+          // unmount par bhi ye event aata hai, tab element page par nahi hota
+          if (!el.isConnected) return;
+          el.style.visibility = 'hidden';
+          setTimeout(() => onLost?.(), 800);
+        });
+      }}
     >
       <TLight kind="ambientLight" color={palette.light.fill} intensity={1.15} />
       <TLight kind="directionalLight" color={palette.light.key} intensity={2.3} position={[6, 10, 4]} />

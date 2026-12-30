@@ -13,13 +13,18 @@ export const isLowPower = () =>
   typeof navigator !== 'undefined' &&
   ((navigator.hardwareConcurrency || 8) <= 4 || window.matchMedia('(pointer: coarse)').matches);
 
+let webglOk;
 export function canUseWebGL() {
+  if (webglOk !== undefined) return webglOk;
   try {
     const c = document.createElement('canvas');
-    return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+    const gl = window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'));
+    webglOk = !!gl;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext(); // test context foran chhor do
   } catch {
-    return false;
+    webglOk = false;
   }
+  return webglOk;
 }
 
 export { gsap, ScrollTrigger, SplitText };

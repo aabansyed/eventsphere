@@ -45,6 +45,7 @@ export default function HomeShowcase3D() {
   const visible = useInViewFlag(stage, '200px');
   const [step, setStep] = useState(0);
   const [ok, setOk] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     setOk(!prefersReducedMotion() && canUseWebGL());
@@ -71,7 +72,7 @@ export default function HomeShowcase3D() {
 
   return (
     <section ref={section} className="relative h-[320vh] border-t border-white/10">
-      <div className="sticky top-0 flex h-screen items-center overflow-hidden">
+      <div className="sticky top-0 flex h-screen items-center overflow-hidden pt-16 lg:pt-0">
         <Aurora />
 
         <div className="relative z-10 mx-auto grid w-full max-w-[1380px] items-center gap-4 px-6 lg:gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:px-12">
@@ -128,14 +129,14 @@ export default function HomeShowcase3D() {
           {/* Right: 3D stage */}
           <div
             ref={stage}
-            className="relative h-[40vh] min-h-[260px] lg:h-[74vh] lg:min-h-[320px] [@media(pointer:fine)]:[mask-image:radial-gradient(closest-side,black_70%,transparent)]"
+            className="relative h-[34vh] min-h-[220px] lg:h-[74vh] lg:min-h-[320px] [@media(pointer:fine)]:[mask-image:radial-gradient(closest-side,black_70%,transparent)]"
           >
             {SPLINE_SCENES.showcase && ok ? (
               <SplineScene scene={SPLINE_SCENES.showcase} fallback={<FlatFallback palette={palette} />} />
-            ) : ok ? (
+            ) : ok && (!low || visible) && retry < 3 ? (
               <ThreeBoundary fallback={<FlatFallback palette={palette} />}>
                 <Suspense fallback={null}>
-                  <BoothScene progress={progress} themeId={themeId} frameloop={visible ? 'always' : 'never'} low={low} />
+                  <BoothScene key={retry} onLost={() => setRetry((n) => n + 1)} progress={progress} themeId={themeId} frameloop={visible ? 'always' : 'never'} low={low} />
                 </Suspense>
               </ThreeBoundary>
             ) : (

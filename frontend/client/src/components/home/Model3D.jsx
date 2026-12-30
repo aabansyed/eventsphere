@@ -1,5 +1,5 @@
 import gsap from 'gsap';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { clone as cloneModel } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -102,8 +102,16 @@ export default function Model3D({ kind, turns }) {
   const host = useRef(null);
   const target = useRef(0);
   target.current = turns * Math.PI * 2;
+  const [near, setNear] = useState(false);
 
   useEffect(() => {
+    const watch = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: '100px' });
+    watch.observe(host.current);
+    return () => watch.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!near) return undefined;
     const el = host.current;
     let renderer;
     try {
@@ -195,7 +203,7 @@ export default function Model3D({ kind, turns }) {
       renderer.forceContextLoss();
       renderer.domElement.remove();
     };
-  }, [kind]);
+  }, [kind, near]);
 
   return <div ref={host} className="h-full w-full" />;
 }

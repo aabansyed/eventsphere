@@ -199,14 +199,15 @@ export default function HeroDiorama({ themeId, progress }) {
   return (
     <div ref={wrap} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1] opacity-55 lg:opacity-100">
       {ok && SPLINE_SCENES.hero && <SplineScene scene={SPLINE_SCENES.hero} />}
-      {ok && !SPLINE_SCENES.hero && (
+      {ok && !SPLINE_SCENES.hero && (!low || visible) && (
         <ThreeBoundary>
           <Canvas
             flat
             frameloop={visible ? 'always' : 'never'}
             dpr={low ? 1 : [1, 1.75]}
             camera={{ position: [11, 9.5, 11], fov: 26, near: 0.1, far: 80 }}
-            gl={{ antialias: !low, alpha: true, powerPreference: 'high-performance' }}
+            gl={{ antialias: !low, alpha: true, powerPreference: low ? 'default' : 'high-performance' }}
+            onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', () => { gl.domElement.style.visibility = 'hidden'; })}
             eventSource={document.body}
             eventPrefix="client"
             style={{ pointerEvents: 'none' }}
