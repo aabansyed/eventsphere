@@ -1,5 +1,6 @@
 const { waitUntil } = require("@vercel/functions");
 const { getTransporter, mailUser } = require("../config/mailer");
+const emailTemplate = require("./emailtemplate");
 
 function sendemail(useremail, subject, message, callback, attachments) {
   // Development mode: Gmail ke bina bhi project chale. .env mein SKIP_EMAIL=true rakho.
@@ -17,7 +18,7 @@ function sendemail(useremail, subject, message, callback, attachments) {
     from: mailUser(),
     to: useremail,
     subject: subject,
-    html: message
+    html: emailTemplate(subject, message)
   };
 
   // only add attachments when they are given
